@@ -1563,4 +1563,22 @@ db.exec(`
 try { db.exec('ALTER TABLE road_picks ADD COLUMN choice_label TEXT'); } catch (_) {}
 try { db.exec('ALTER TABLE road_pick_clicks ADD COLUMN option_id INTEGER'); } catch (_) {}
 
+// Admin-only frozen business snapshots. metrics_json is a copy from save time.
+// No foreign key: deleting an account must not erase or block the record.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS admin_stat_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    saved_at TEXT NOT NULL,
+    saved_by_user_id INTEGER,
+    saved_by_name TEXT NOT NULL,
+    metrics_json TEXT NOT NULL,
+    search_clicks INTEGER,
+    search_impressions INTEGER,
+    business_profile_views INTEGER,
+    calls INTEGER,
+    notes TEXT DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS idx_admin_stat_snapshots_saved_at ON admin_stat_snapshots(saved_at, id);
+`);
+
 module.exports = db;

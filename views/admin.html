@@ -83,6 +83,7 @@
 
       <div class="admin-tabs" id="adminTabs">
         <button type="button" class="admin-tab active" data-tab="dashboard">Dashboard</button>
+        <button type="button" class="admin-tab" data-tab="snapshots">Stats snapshots</button>
         <button type="button" class="admin-tab" data-tab="users">Users</button>
         <button type="button" class="admin-tab" data-tab="blog">Blog</button>
         <button type="button" class="admin-tab" data-tab="episodes">Episodes</button>
@@ -111,6 +112,11 @@
           <h3 style="margin:0 0 8px">Marketing Partner Portal</h3>
           <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 14px;max-width:720px">OnlyAClick is the marketing partner. Relevant Search Media stopped in November 2026, and those logins stay closed. Your admin login can still open this workspace.</p>
           <a href="/marketing" class="btn btn-primary">Open Marketing Partner Portal</a>
+        </div>
+        <div class="admin-section" style="margin-bottom:20px;padding:18px 20px;border:1px solid rgba(212,175,55,0.35);border-radius:12px;background:rgba(212,175,55,0.06)">
+          <h3 style="margin:0 0 8px">Stats snapshots</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 14px;max-width:720px">Your private record of the business. OnlyAClick cannot see it. Save one before any pages are moved. That first snapshot is your starting point.</p>
+          <button type="button" class="btn btn-primary" id="openStatsSnapshots">Open stats snapshots</button>
         </div>
         <div class="admin-grid" id="dashboardStats"></div>
         <div class="admin-section">
@@ -150,6 +156,71 @@
             <button type="button" class="btn btn-glass" id="adminExportNewsletterBtn">Newsletter list (opted-in only)</button>
             <button type="button" class="btn btn-glass" id="adminExportPreferencesBtn">All subscription preferences (CSV)</button>
           </div>
+        </div>
+      </div>
+
+      <div id="tabSnapshots" class="admin-tab-content hidden">
+        <div class="admin-section">
+          <h3>Stats snapshots</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 8px;max-width:720px">Your private record. Admins only. OnlyAClick cannot see this. A saved snapshot stays as it was. Later changes on the site do not rewrite it.</p>
+          <p id="snapshotBaselineNote" style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 8px;max-width:720px">Save one now, before any pages are moved. That first snapshot is your starting point.</p>
+          <p style="color:var(--text-3);font-size:0.85rem;line-height:1.5;margin:0 0 18px;max-width:720px">These numbers show what changed. They do not prove a search ranking.</p>
+
+          <h4 style="margin:0 0 8px;font-size:0.95rem;">Site numbers right now</h4>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 12px;max-width:720px">Read from this website when you click save. People with an account is the Users count on the dashboard. Paid orders and the money total match the dashboard too. Course and packet counts are copies people paid for. A $0 license added under Fleets is not counted as a sale. A complete bundle is its own line, not also a course purchase.</p>
+          <div id="snapshotCurrent"><p class="text-muted">Loading site numbers…</p></div>
+
+          <h4 style="margin:22px 0 8px;font-size:0.95rem;">From Google, if you have them</h4>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 12px;max-width:720px">Optional. Paste these when you look at Search Console or your Business Profile. Leave a box blank if you do not have the number. This page does not sign in to Google.</p>
+          <form id="snapshotForm">
+            <div class="snapshot-fields">
+              <div class="form-group">
+                <label class="form-label" for="snapshotSearchClicks">Search clicks</label>
+                <input type="number" min="0" step="1" id="snapshotSearchClicks" class="form-input" inputmode="numeric" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="snapshotSearchImpressions">Search impressions</label>
+                <input type="number" min="0" step="1" id="snapshotSearchImpressions" class="form-input" inputmode="numeric" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="snapshotProfileViews">Business Profile views</label>
+                <input type="number" min="0" step="1" id="snapshotProfileViews" class="form-input" inputmode="numeric" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="snapshotCalls">Calls</label>
+                <input type="number" min="0" step="1" id="snapshotCalls" class="form-input" inputmode="numeric" autocomplete="off">
+              </div>
+            </div>
+            <div class="form-group" style="max-width:720px;">
+              <label class="form-label" for="snapshotNotes">Notes</label>
+              <textarea id="snapshotNotes" class="form-input" rows="3" maxlength="4000" placeholder="What changed, or what you noticed. Optional."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" id="snapshotSaveBtn">Save snapshot</button>
+            <p id="snapshotSaveStatus" role="status" aria-live="polite" style="color:var(--text-2);font-size:0.9rem;margin-top:10px;"></p>
+          </form>
+        </div>
+
+        <div class="admin-section">
+          <h3>Compare</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 12px;max-width:720px">The latest snapshot against the earliest, or pick two. Compared from the earlier date to the later date. Up means the later number is higher.</p>
+          <div id="snapshotComparePicks" class="hidden">
+            <div class="snapshot-fields">
+              <div class="form-group">
+                <label class="form-label" for="snapshotFrom">First snapshot</label>
+                <select id="snapshotFrom" class="form-input"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="snapshotTo">Second snapshot</label>
+                <select id="snapshotTo" class="form-input"></select>
+              </div>
+            </div>
+          </div>
+          <div id="snapshotCompare"><p class="text-muted">Save a snapshot to start.</p></div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Saved snapshots</h3>
+          <div id="snapshotList"><p class="text-muted">No snapshots yet.</p></div>
         </div>
       </div>
 
@@ -3968,8 +4039,268 @@
       }
       bindEpisodeAdmin();
 
+      function formatSnapshotWhen(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+      }
+
+      function snapshotValueText(item) {
+        if (!item || item.value === null || item.value === undefined || item.value === '') return 'Left blank';
+        if (item.kind === 'money') return formatPrice(item.value);
+        var n = Number(item.value);
+        if (!isFinite(n)) return 'Left blank';
+        return n.toLocaleString('en-US');
+      }
+
+      function snapshotFigureTable(rows) {
+        var html = '<table class="admin-table"><thead><tr><th>Figure</th><th>Value</th></tr></thead><tbody>';
+        rows.forEach(function (row) {
+          html += '<tr><td>' + escapeHtml(row.label) + '</td><td>' + escapeHtml(String(row.value)) + '</td></tr>';
+        });
+        html += '</tbody></table>';
+        return html;
+      }
+
+      function renderSnapshotCurrent(items) {
+        var el = document.getElementById('snapshotCurrent');
+        if (!el) return;
+        if (!items || !items.length) {
+          el.innerHTML = '<p class="text-muted">Could not read the site numbers.</p>';
+          return;
+        }
+        el.innerHTML = snapshotFigureTable(items.map(function (item) {
+          return { label: item.label, value: snapshotValueText(item) };
+        }));
+      }
+
+      function setSnapshotBaselineNote(count) {
+        var el = document.getElementById('snapshotBaselineNote');
+        if (!el) return;
+        if (!count) {
+          el.textContent = 'Save one now, before any pages are moved. That first snapshot is your starting point.';
+        } else if (count === 1) {
+          el.textContent = 'You have a starting point. Save another snapshot after the work, when you want to see what changed.';
+        } else {
+          el.textContent = 'Your starting point is the earliest snapshot below. Save a new one whenever you want a fresh reading.';
+        }
+      }
+
+      function renderSnapshotList(snaps) {
+        var el = document.getElementById('snapshotList');
+        if (!el) return;
+        if (!snaps || !snaps.length) {
+          el.innerHTML = '<p class="text-muted">No snapshots yet. Save one now, before pages are moved.</p>';
+          return;
+        }
+        var oldest = snaps.slice().sort(function (a, b) {
+          var ta = Date.parse(a.saved_at);
+          var tb = Date.parse(b.saved_at);
+          if (ta !== tb) return ta - tb;
+          return a.id - b.id;
+        })[0];
+        el.innerHTML = snaps.map(function (snap) {
+          var starting = oldest && snap.id === oldest.id
+            ? '<p class="snapshot-starting">Starting point</p>'
+            : '';
+          var siteRows = (snap.items || []).map(function (item) {
+            return { label: item.label, value: snapshotValueText(item) };
+          });
+          var googleRows = [
+            ['Search clicks', snap.search_clicks],
+            ['Search impressions', snap.search_impressions],
+            ['Business Profile views', snap.business_profile_views],
+            ['Calls', snap.calls]
+          ].map(function (pair) {
+            var value = (pair[1] === null || pair[1] === undefined)
+              ? 'Left blank'
+              : Number(pair[1]).toLocaleString('en-US');
+            return { label: pair[0], value: value };
+          });
+          var notes = snap.notes
+            ? '<p style="margin:12px 0 0;white-space:pre-wrap;color:var(--text-2);font-size:0.9rem;"><strong>Notes.</strong> ' + escapeHtml(snap.notes) + '</p>'
+            : '<p class="text-muted" style="margin:12px 0 0;font-size:0.85rem;">No notes.</p>';
+          return '<article class="snapshot-card">' +
+            starting +
+            '<h4>' + escapeHtml(formatSnapshotWhen(snap.saved_at)) + '</h4>' +
+            '<p style="margin:0 0 12px;color:var(--text-3);font-size:0.85rem;">Saved by ' + escapeHtml(snap.saved_by_name || 'Admin') + '</p>' +
+            '<p style="margin:0 0 6px;font-size:0.82rem;color:var(--text-3);">From the site</p>' +
+            snapshotFigureTable(siteRows) +
+            '<p style="margin:14px 0 6px;font-size:0.82rem;color:var(--text-3);">Typed from Google</p>' +
+            snapshotFigureTable(googleRows) +
+            notes +
+            '</article>';
+        }).join('');
+      }
+
+      function fillSnapshotSelects(snapshots, resetCompare) {
+        var fromEl = document.getElementById('snapshotFrom');
+        var toEl = document.getElementById('snapshotTo');
+        var picks = document.getElementById('snapshotComparePicks');
+        if (!fromEl || !toEl) return;
+        var ordered = (snapshots || []).slice().sort(function (a, b) {
+          var ta = Date.parse(a.saved_at);
+          var tb = Date.parse(b.saved_at);
+          if (ta !== tb) return ta - tb;
+          return a.id - b.id;
+        });
+        var prevFrom = resetCompare ? '' : fromEl.value;
+        var prevTo = resetCompare ? '' : toEl.value;
+        fromEl.innerHTML = '';
+        toEl.innerHTML = '';
+        ordered.forEach(function (snap) {
+          var label = formatSnapshotWhen(snap.saved_at) + ' — ' + (snap.saved_by_name || 'Admin');
+          var optA = document.createElement('option');
+          optA.value = String(snap.id);
+          optA.textContent = label;
+          fromEl.appendChild(optA);
+          var optB = document.createElement('option');
+          optB.value = String(snap.id);
+          optB.textContent = label;
+          toEl.appendChild(optB);
+        });
+        if (ordered.length >= 2) {
+          if (picks) picks.classList.remove('hidden');
+          var ids = ordered.map(function (snap) { return String(snap.id); });
+          fromEl.value = ids.indexOf(prevFrom) >= 0 ? prevFrom : ids[0];
+          toEl.value = ids.indexOf(prevTo) >= 0 ? prevTo : ids[ids.length - 1];
+          if (fromEl.value === toEl.value) {
+            fromEl.value = ids[0];
+            toEl.value = ids[ids.length - 1];
+          }
+        } else if (picks) {
+          picks.classList.add('hidden');
+        }
+      }
+
+      function renderSnapshotCompare(data) {
+        var el = document.getElementById('snapshotCompare');
+        if (!el) return;
+        if (!data || !data.from || !data.to) {
+          el.innerHTML = '<p class="text-muted">' + escapeHtml((data && data.message) || 'Save two snapshots to compare.') + '</p>';
+          return;
+        }
+        var header = 'From ' + formatSnapshotWhen(data.from.saved_at) + ' (' + (data.from.saved_by_name || 'Admin') + ') to ' + formatSnapshotWhen(data.to.saved_at) + ' (' + (data.to.saved_by_name || 'Admin') + ').';
+        var html = '<p class="snapshot-compare-line"><strong>' + escapeHtml(header) + '</strong></p>';
+        (data.lines || []).forEach(function (line) {
+          html += '<p class="snapshot-compare-line">' + escapeHtml(line.text || '') + '</p>';
+        });
+        if (data.note) {
+          html += '<p class="text-muted" style="font-size:0.85rem;">' + escapeHtml(data.note) + '</p>';
+        }
+        el.innerHTML = html;
+      }
+
+      async function loadSnapshotCompare() {
+        var fromEl = document.getElementById('snapshotFrom');
+        var toEl = document.getElementById('snapshotTo');
+        var el = document.getElementById('snapshotCompare');
+        var count = fromEl ? fromEl.options.length : 0;
+        if (count >= 2 && fromEl.value && toEl.value && fromEl.value === toEl.value) {
+          if (el) el.innerHTML = '<p class="text-muted">Pick two different snapshots.</p>';
+          return;
+        }
+        var url = '/api/admin/stat-snapshots/compare';
+        if (count >= 2 && fromEl.value && toEl.value) {
+          url += '?from=' + encodeURIComponent(fromEl.value) + '&to=' + encodeURIComponent(toEl.value);
+        }
+        try {
+          var res = await fetch(url, { credentials: 'include' });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            if (el) el.innerHTML = '<p class="text-muted">' + escapeHtml(data.error || 'Could not compare snapshots.') + '</p>';
+            return;
+          }
+          renderSnapshotCompare(data);
+        } catch (_) {
+          if (el) el.innerHTML = '<p class="text-muted">Could not compare snapshots.</p>';
+        }
+      }
+
+      async function saveSnapshot() {
+        var btn = document.getElementById('snapshotSaveBtn');
+        var status = document.getElementById('snapshotSaveStatus');
+        function field(id) {
+          var input = document.getElementById(id);
+          if (!input) return null;
+          var raw = String(input.value || '').trim();
+          return raw === '' ? null : raw;
+        }
+        if (btn) btn.disabled = true;
+        if (status) status.textContent = 'Saving...';
+        try {
+          var notesEl = document.getElementById('snapshotNotes');
+          var res = await fetch('/api/admin/stat-snapshots', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              search_clicks: field('snapshotSearchClicks'),
+              search_impressions: field('snapshotSearchImpressions'),
+              business_profile_views: field('snapshotProfileViews'),
+              calls: field('snapshotCalls'),
+              notes: notesEl ? notesEl.value : ''
+            })
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) throw new Error(data.error || 'Could not save.');
+          if (status) status.textContent = 'Snapshot saved. It will not change if the live site changes. Clear the Google boxes if those numbers should not go into the next snapshot.';
+          await loadSnapshots({ resetCompare: true });
+        } catch (err) {
+          if (status) status.textContent = err.message || 'Could not save.';
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      var snapshotFormBound = false;
+      function bindSnapshotForm() {
+        if (snapshotFormBound) return;
+        snapshotFormBound = true;
+        var form = document.getElementById('snapshotForm');
+        if (form) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            saveSnapshot();
+          });
+        }
+        var fromEl = document.getElementById('snapshotFrom');
+        var toEl = document.getElementById('snapshotTo');
+        if (fromEl) fromEl.addEventListener('change', function () { loadSnapshotCompare(); });
+        if (toEl) toEl.addEventListener('change', function () { loadSnapshotCompare(); });
+      }
+
+      async function loadSnapshots(opts) {
+        opts = opts || {};
+        bindSnapshotForm();
+        var currentEl = document.getElementById('snapshotCurrent');
+        var listEl = document.getElementById('snapshotList');
+        try {
+          var res = await fetch('/api/admin/stat-snapshots', { credentials: 'include' });
+          if (!res.ok) throw new Error('Failed');
+          var data = await res.json();
+          var snaps = data.snapshots || [];
+          renderSnapshotCurrent(data.current || []);
+          renderSnapshotList(snaps);
+          setSnapshotBaselineNote(snaps.length);
+          fillSnapshotSelects(snaps, !!opts.resetCompare);
+          await loadSnapshotCompare();
+        } catch (_) {
+          if (currentEl) currentEl.innerHTML = '<p class="text-muted">Could not load snapshots.</p>';
+          if (listEl) listEl.innerHTML = '<p class="text-muted">Could not load snapshots.</p>';
+        }
+      }
+
       window.loadEpisodes = loadEpisodes;
       window.loadDashboard = loadDashboard;
+      window.loadSnapshots = loadSnapshots;
       window.loadUsers = loadUsers;
       window.loadBlog = loadBlog;
       function loadSocialButterflies() {
@@ -4186,6 +4517,12 @@
         const user = await checkAuth();
         if (!user) return;
         loadDashboard();
+        var openStatsSnapshotsBtn = document.getElementById('openStatsSnapshots');
+        if (openStatsSnapshotsBtn) {
+          openStatsSnapshotsBtn.addEventListener('click', function () {
+            goToAdminTab('snapshots');
+          });
+        }
 
         var urlParams = new URLSearchParams(window.location.search);
         var urlTab = urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '');
@@ -4200,6 +4537,8 @@
           });
         } else if (urlTab === 'socialButterflies' || urlTab === 'social-butterflies') {
           goToAdminTab('socialButterflies');
+        } else if (urlTab === 'snapshots') {
+          goToAdminTab('snapshots');
         } else if (urlTab === 'partners') {
           goToAdminTab('partners');
         }

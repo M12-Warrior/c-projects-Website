@@ -11,6 +11,7 @@ const { getShareLinks } = require('../lib/qrShare');
 const subscriptionRouter = require('./subscription');
 const { mapPartnerRow, parseServices, clampImagePosition } = require('../lib/wellnessPartners');
 const { classifyTraffic, countryDisplayName } = require('../lib/trafficGeo');
+const statSnapshots = require('../lib/statSnapshots');
 
 const router = express.Router();
 
@@ -309,6 +310,141 @@ router.get('/stats', (req, res) => {
       traffic_week_countries: trafficWeek.countries,
     },
   });
+});
+
+const SNAPSHOT_COLUMNS = `
+  id, saved_at, saved_by_user_id, saved_by_name, metrics_json,
+  search_clicks, search_impressions, business_profile_views, calls, notes
+`;
+
+function snapshotId(value) {
+  if (!/^\d+$/.test(String(value || ''))) return null;
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
+  return n;
+}
+
+function snapshotIsAfter(a, b) {
+  const ta = Date.parse(a.saved_at);
+  const tb = Date.parse(b.saved_at);
+  if (ta !== tb) return ta > tb;
+  return a.id > b.id;
+}
+
+// GET /api/admin/stat-snapshots — live preview plus frozen copies. Admin only.
+router.get('/stat-snapshots', (req, res) => {
+  const current = statSnapshots.collectSiteMetrics(db);
+  const rows = db.prepare(`
+    SELECT ${SNAPSHOT_COLUMNS}
+    FROM admin_stat_snapshots
+    ORDER BY saved_at DESC, id DESC
+  `).all();
+  res.json({
+    current,
+    snapshots: rows.map(statSnapshots.publicSnapshot),
+  });
+});
+
+// GET /api/admin/stat-snapshots/compare — earlier snapshot against a later one.
+router.get('/stat-snapshots/compare', (req, res) => {
+  const rows = db.prepare(`
+    SELECT ${SNAPSHOT_COLUMNS}
+    FROM admin_stat_snapshots
+    ORDER BY saved_at ASC, id ASC
+  `).all();
+  if (rows.length < 2) {
+    return res.json({
+      from: rows.length ? statSnapshots.publicSnapshot(rows[0]) : null,
+      to: null,
+      lines: [],
+      note: '',
+      message: rows.length
+        ? 'Save another snapshot later to compare. This one is your starting point.'
+        : 'Save a snapshot to start. The first one is your starting point, before pages change.',
+    });
+  }
+
+  const hasFrom = req.query.from !== undefined && String(req.query.from) !== '';
+  const hasTo = req.query.to !== undefined && String(req.query.to) !== '';
+  let fromRow;
+  let toRow;
+  if (hasFrom || hasTo) {
+    const fromId = snapshotId(req.query.from);
+    const toId = snapshotId(req.query.to);
+    if (!fromId || !toId) return res.status(400).json({ error: 'Pick two snapshots.' });
+    if (fromId === toId) return res.status(400).json({ error: 'Pick two different snapshots.' });
+    fromRow = rows.find((row) => row.id === fromId);
+    toRow = rows.find((row) => row.id === toId);
+    if (!fromRow || !toRow) return res.status(404).json({ error: 'Snapshot not found.' });
+  } else {
+    fromRow = rows[0];
+    toRow = rows[rows.length - 1];
+  }
+  if (snapshotIsAfter(fromRow, toRow)) {
+    const swap = fromRow;
+    fromRow = toRow;
+    toRow = swap;
+  }
+  const from = statSnapshots.publicSnapshot(fromRow);
+  const to = statSnapshots.publicSnapshot(toRow);
+  res.json({
+    from,
+    to,
+    lines: statSnapshots.compareSnapshots(from, to),
+    note: statSnapshots.googleBothBlank(from, to)
+      ? 'Google numbers were left blank on both snapshots.'
+      : '',
+    message: '',
+  });
+});
+
+// POST /api/admin/stat-snapshots — freeze site counts now. Google fields are optional.
+router.post('/stat-snapshots', (req, res) => {
+  const body = req.body || {};
+  const typed = {};
+  for (const field of statSnapshots.GOOGLE_FIELDS) {
+    const parsed = statSnapshots.parseOptionalCount(body[field.key]);
+    if (parsed.error) {
+      return res.status(400).json({ error: field.label + ': ' + parsed.error });
+    }
+    typed[field.key] = parsed.value;
+  }
+  const notes = statSnapshots.cleanNotes(body.notes);
+  if (notes.error) return res.status(400).json({ error: notes.error });
+
+  let items;
+  try {
+    items = statSnapshots.collectSiteMetrics(db);
+  } catch (_) {
+    return res.status(500).json({ error: 'Could not read the site numbers. Nothing was saved.' });
+  }
+  if (!items.length) {
+    return res.status(500).json({ error: 'Could not read the site numbers. Nothing was saved.' });
+  }
+
+  const savedAt = new Date().toISOString();
+  const info = db.prepare(`
+    INSERT INTO admin_stat_snapshots (
+      saved_at, saved_by_user_id, saved_by_name, metrics_json,
+      search_clicks, search_impressions, business_profile_views, calls, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    savedAt,
+    req.session.user.id || null,
+    statSnapshots.authorName(req.session.user),
+    JSON.stringify({ items }),
+    typed.search_clicks,
+    typed.search_impressions,
+    typed.business_profile_views,
+    typed.calls,
+    notes.value
+  );
+  const row = db.prepare(`
+    SELECT ${SNAPSHOT_COLUMNS}
+    FROM admin_stat_snapshots
+    WHERE id = ?
+  `).get(info.lastInsertRowid);
+  res.status(201).json({ snapshot: statSnapshots.publicSnapshot(row) });
 });
 
 const CUSTOMER_CATEGORIES = ['individual', 'fleet', 'school'];
