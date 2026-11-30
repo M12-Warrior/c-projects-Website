@@ -622,7 +622,23 @@ try {
     db.prepare(`
       INSERT INTO episodes (episode_number, title, slug, summary, video_path, duration_seconds, published)
       VALUES (1, 'Mile Marker 71', 'mile-marker-71', ?, '/videos/episode-1.mp4', 94, 1)
-    `).run('Mile Marker 71 is an educational story about fatigue behind the wheel. The subject is tired driving across the trucking industry. No one is named, and this is not a report about any particular person.');
+    `).run('Mile Marker 71 is an educational story about fatigue behind the wheel. The subject is tired driving across the trucking industry.');
+  }
+} catch (_) {}
+
+try {
+  const episodeSummaries = db.prepare('SELECT id, summary FROM episodes').all();
+  const updateEpisodeSummary = db.prepare("UPDATE episodes SET summary = ?, updated_at = datetime('now') WHERE id = ?");
+  for (const row of episodeSummaries) {
+    const next = String(row.summary || '')
+      .replace(/\s*No one is named, and this is not a report about any particular person\.?/gi, '')
+      .replace(/\s*Nobody is named, and this is not a report about any particular person\.?/gi, '')
+      .replace(/\s*No one is named\.?/gi, '')
+      .replace(/\s*Nobody is named\.?/gi, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([.,;:])/g, '$1')
+      .trim();
+    if (next !== String(row.summary || '')) updateEpisodeSummary.run(next, row.id);
   }
 } catch (_) {}
 
