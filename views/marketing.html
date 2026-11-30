@@ -55,6 +55,7 @@
           <button type="button" class="mkt-tab" data-tab="shared">Shared notes</button>
           <button type="button" class="mkt-tab" data-tab="files">Files</button>
           <button type="button" class="mkt-tab" data-tab="messages">Messages</button>
+          <button type="button" class="mkt-tab" data-tab="suggestions">Suggestion box</button>
           <button type="button" class="mkt-tab" data-tab="private">My notes &amp; calendar</button>
           <button type="button" class="mkt-tab" data-tab="contacts">Contacts</button>
         </div>
@@ -253,6 +254,43 @@
           </div>
         </section>
 
+        <section class="mkt-panel" id="panel-suggestions">
+          <div class="mkt-fold-stack">
+            <details class="mkt-card mkt-fold" open>
+              <summary class="mkt-fold-summary">
+                <span class="mkt-fold-title">Suggestion box</span>
+                <span class="mkt-fold-hint">An idea or a glitch for Joyce</span>
+              </summary>
+              <div class="mkt-fold-body">
+                <p class="mkt-muted">Send an idea or a glitch here. Joyce reads each one. Sending a note does not change the live site, does not publish anything, and does not open new access.</p>
+                <form class="mkt-form" id="suggestionForm">
+                  <label class="mkt-field">Kind
+                    <select name="kind" required>
+                      <option value="idea">Idea</option>
+                      <option value="glitch">Glitch</option>
+                    </select>
+                  </label>
+                  <label class="mkt-field">Where
+                    <select name="place" required>
+                      <option value="workspace">Their workspace</option>
+                      <option value="admin">Joyce's admin side</option>
+                    </select>
+                  </label>
+                  <label class="mkt-field">What happened or what they suggest
+                    <textarea name="body" required maxlength="8000" placeholder="What happened, or what would make this better"></textarea>
+                  </label>
+                  <label class="mkt-field">Page or spot (optional)
+                    <input name="spot" maxlength="200" placeholder="For example, Files or Drafts">
+                  </label>
+                  <button type="submit" class="mkt-btn mkt-btn-primary">Send to Joyce</button>
+                  <div id="suggestionStatus"></div>
+                </form>
+                <ul class="mkt-list" id="suggestionList"></ul>
+              </div>
+            </details>
+          </div>
+        </section>
+
         <section class="mkt-panel" id="panel-private">
           <div class="mkt-fold-stack">
             <details class="mkt-card mkt-fold" open>
@@ -358,6 +396,7 @@
       if (name === 'files') loadFiles();
       if (name === 'private') { loadNotes('private'); loadCalendar(); }
       if (name === 'messages') loadMessagePeople();
+      if (name === 'suggestions') loadSuggestions();
       if (name === 'contacts') loadContacts();
     }
 
@@ -735,6 +774,91 @@
         el.textContent = '';
       }
     }
+
+    var suggestionKindLabel = { idea: 'Idea', glitch: 'Glitch' };
+    var suggestionPlaceLabel = { workspace: 'Their workspace', admin: "Joyce's admin side" };
+    var suggestionStatusLabel = { new: 'New', looking: 'Looking at it', done: 'Done', not_now: 'Not now' };
+
+    async function loadSuggestions() {
+      var data = await api('/suggestions');
+      var list = document.getElementById('suggestionList');
+      if (!data.suggestions.length) {
+        list.innerHTML = '<li class="mkt-muted">An idea or a glitch can be sent here, and Joyce reads them.</li>';
+        return;
+      }
+      list.innerHTML = data.suggestions.map(function (s) {
+        var status = suggestionStatusLabel[s.status] || s.status;
+        var canRemove = me.role === 'admin' || (s.user_id === me.id && s.status === 'new');
+        var reply = '';
+        if (me.role === 'admin') {
+          reply = '<div class="mkt-actions" style="margin-top:8px">' +
+            '<select class="mkt-sug-control" data-sug-status="' + s.id + '">' +
+            '<option value="new"' + (s.status === 'new' ? ' selected' : '') + '>New</option>' +
+            '<option value="looking"' + (s.status === 'looking' ? ' selected' : '') + '>Looking at it</option>' +
+            '<option value="done"' + (s.status === 'done' ? ' selected' : '') + '>Done</option>' +
+            '<option value="not_now"' + (s.status === 'not_now' ? ' selected' : '') + '>Not now</option>' +
+            '</select>' +
+            '<input class="mkt-sug-control" data-sug-reply="' + s.id + '" placeholder="Short reply they can read" maxlength="1000" value="' + esc(s.admin_reply || '') + '" style="flex:1">' +
+            '<button type="button" class="mkt-btn mkt-btn-primary" data-sug-save="' + s.id + '">Save</button>' +
+            '</div>';
+        } else if (s.admin_reply) {
+          reply = '<p class="mkt-reply">Joyce: ' + esc(s.admin_reply) + '</p>';
+        }
+        return '<li>' +
+          '<div class="mkt-actions" style="justify-content:space-between">' +
+          '<div><span class="mkt-status ' + esc(s.status) + '">' + esc(status) + '</span> ' +
+          '<strong>' + esc(suggestionKindLabel[s.kind] || s.kind) + '</strong>' +
+          ' <span class="mkt-meta">' + esc(suggestionPlaceLabel[s.place] || s.place) + '</span></div>' +
+          (canRemove ? '<button type="button" class="mkt-btn mkt-btn-danger" data-sug-del="' + s.id + '">Delete</button>' : '') +
+          '</div>' +
+          '<p class="mkt-muted" style="white-space:pre-wrap;margin-top:8px">' + esc(s.body) + '</p>' +
+          (s.spot ? '<p class="mkt-muted">Page or spot: ' + esc(s.spot) + '</p>' : '') +
+          reply +
+          '<div class="mkt-meta">' + (me.role === 'admin' ? esc(s.author_name || '') + ' · ' : '') + esc(fmtDate(s.created_at)) + '</div></li>';
+      }).join('');
+    }
+
+    document.getElementById('suggestionForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var status = document.getElementById('suggestionStatus');
+      try {
+        await api('/suggestions', { method: 'POST', body: JSON.stringify({
+          kind: fd.get('kind'),
+          place: fd.get('place'),
+          body: fd.get('body'),
+          spot: fd.get('spot')
+        })});
+        status.innerHTML = '<p class="mkt-success">Sent. Joyce has it. This did not change the live site.</p>';
+        e.target.reset();
+        loadSuggestions();
+      } catch (err) {
+        status.innerHTML = '<p class="mkt-error">' + esc(err.message) + '</p>';
+      }
+    });
+
+    document.getElementById('suggestionList').addEventListener('click', async function (e) {
+      var del = e.target.getAttribute('data-sug-del');
+      var save = e.target.getAttribute('data-sug-save');
+      try {
+        if (del) {
+          if (!confirm('Delete this note?')) return;
+          await api('/suggestions/' + del, { method: 'DELETE' });
+          loadSuggestions();
+        }
+        if (save) {
+          var statusEl = document.querySelector('[data-sug-status="' + save + '"]');
+          var replyEl = document.querySelector('[data-sug-reply="' + save + '"]');
+          await api('/suggestions/' + save, { method: 'PUT', body: JSON.stringify({
+            status: statusEl ? statusEl.value : '',
+            admin_reply: replyEl ? replyEl.value : ''
+          })});
+          loadSuggestions();
+        }
+      } catch (err) {
+        alert(err.message || 'Could not update the suggestion');
+      }
+    });
 
     async function loadDrafts() {
       var pages = await api('/draft-pages');

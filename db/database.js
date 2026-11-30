@@ -1187,6 +1187,21 @@ try {
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_marketing_drafts_status ON marketing_drafts(status, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS marketing_suggestions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      kind TEXT NOT NULL,
+      place TEXT NOT NULL,
+      body TEXT NOT NULL,
+      spot TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      admin_reply TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_marketing_suggestions_created ON marketing_suggestions(created_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_marketing_suggestions_user ON marketing_suggestions(user_id, created_at DESC);
   `);
   const addCol = (sql) => {
     try { db.exec(sql); } catch (_) {}

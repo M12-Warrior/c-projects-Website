@@ -923,6 +923,81 @@ router.delete('/drafts/:id', (req, res) => {
   res.json({ success: true });
 });
 
+const SUGGESTION_KINDS = new Set(['idea', 'glitch']);
+const SUGGESTION_PLACES = new Set(['workspace', 'admin']);
+const SUGGESTION_STATUSES = new Set(['new', 'looking', 'done', 'not_now']);
+
+// Suggestion box. Stores a note for Joyce. Does not publish or change the live site.
+router.get('/suggestions', (req, res) => {
+  const user = portalUser(req);
+  const sql = `
+    SELECT s.*, u.username AS author_name
+    FROM marketing_suggestions s
+    JOIN users u ON u.id = s.user_id
+    ${user.role === 'admin' ? '' : 'WHERE s.user_id = ?'}
+    ORDER BY s.created_at DESC, s.id DESC
+  `;
+  const rows = user.role === 'admin' ? db.prepare(sql).all() : db.prepare(sql).all(user.id);
+  res.json({ suggestions: rows });
+});
+
+router.post('/suggestions', (req, res) => {
+  const user = portalUser(req);
+  const kind = String((req.body && req.body.kind) || '').toLowerCase();
+  const place = String((req.body && req.body.place) || '').toLowerCase();
+  const body = String((req.body && req.body.body) || '').trim().slice(0, 8000);
+  const spot = String((req.body && req.body.spot) || '').trim().slice(0, 200);
+  if (!SUGGESTION_KINDS.has(kind)) return res.status(400).json({ error: 'Choose Idea or Glitch.' });
+  if (!SUGGESTION_PLACES.has(place)) return res.status(400).json({ error: 'Choose their workspace or Joyce\'s admin side.' });
+  if (!body) return res.status(400).json({ error: 'Tell Joyce what happened or what you suggest.' });
+  const result = db.prepare(`
+    INSERT INTO marketing_suggestions (user_id, kind, place, body, spot, status, admin_reply)
+    VALUES (?, ?, ?, ?, ?, 'new', '')
+  `).run(user.id, kind, place, body, spot);
+  res.json({
+    success: true,
+    suggestion: db.prepare('SELECT * FROM marketing_suggestions WHERE id = ?').get(result.lastInsertRowid)
+  });
+});
+
+router.put('/suggestions/:id', requireAdmin, (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
+  const existing = db.prepare('SELECT * FROM marketing_suggestions WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Not found' });
+  const incoming = req.body || {};
+  let status = existing.status;
+  if (incoming.status != null && String(incoming.status).trim() !== '') {
+    status = String(incoming.status).toLowerCase();
+    if (!SUGGESTION_STATUSES.has(status)) return res.status(400).json({ error: 'Invalid status' });
+  }
+  const reply = incoming.admin_reply != null
+    ? String(incoming.admin_reply).trim().slice(0, 1000)
+    : (existing.admin_reply || '');
+  db.prepare(`
+    UPDATE marketing_suggestions
+    SET status = ?, admin_reply = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(status, reply, id);
+  res.json({
+    success: true,
+    suggestion: db.prepare('SELECT * FROM marketing_suggestions WHERE id = ?').get(id)
+  });
+});
+
+router.delete('/suggestions/:id', (req, res) => {
+  const user = portalUser(req);
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: 'Invalid id' });
+  const existing = db.prepare('SELECT * FROM marketing_suggestions WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Not found' });
+  if (user.role !== 'admin' && (existing.user_id !== user.id || existing.status !== 'new')) {
+    return res.status(403).json({ error: 'You can remove your own note only while it is still New.' });
+  }
+  db.prepare('DELETE FROM marketing_suggestions WHERE id = ?').run(id);
+  res.json({ success: true });
+});
+
 // Admin: reset a marketer password
 router.post('/reset-password', requireAdmin, (req, res) => {
   const { user_id, password } = req.body || {};

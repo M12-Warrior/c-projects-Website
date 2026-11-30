@@ -204,6 +204,33 @@ body.marketing-portal-page .page-shell { background: transparent; }
 .mkt-status.submitted { color: var(--gold-light); border-color: rgba(212,175,55,0.4); }
 .mkt-status.approved { color: #7dcea0; border-color: rgba(125,206,160,0.4); }
 .mkt-status.declined { color: #f0a090; border-color: rgba(232,116,97,0.4); }
+.mkt-status.new { color: var(--gold-light); border-color: rgba(212,175,55,0.4); }
+.mkt-status.looking { color: var(--gold-light); border-color: rgba(212,175,55,0.45); }
+.mkt-status.not_now { color: var(--text-2); }
+.mkt-sug-control {
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+}
+.mkt-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.mkt-reply {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  color: var(--text);
+  white-space: pre-wrap;
+}
 .mkt-thread {
   max-height: 360px;
   overflow-y: auto;
@@ -254,3 +281,6 @@ body.marketing-portal-page .page-shell { background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .mkt-tab, .mkt-btn, .mkt-fold-summary::after { transition: none; }
 }
+.reduce-motion .mkt-tab,
+.reduce-motion .mkt-btn,
+.reduce-motion .mkt-fold-summary::after { transition: none; }
