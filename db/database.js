@@ -1357,14 +1357,6 @@ try {
       `).run(member.name, member.title, member.email, member.phone || '', member.notes, member.sort);
     }
   }
-  try {
-    db.prepare(`
-      UPDATE marketing_contacts
-      SET sort_order = 10, partner_visible = 1
-      WHERE lower(email) = 'joyce@mile12warrior.com'
-    `).run();
-  } catch (_) {}
-
   const opened = db.prepare(
     "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_opened'"
   ).get();
@@ -1388,20 +1380,33 @@ try {
     ).run();
   }
 
-  const joyceContact = db.prepare(
-    "SELECT id FROM marketing_contacts WHERE lower(email) = 'joyce@mile12warrior.com'"
-  ).get();
+  const joyceEmail = 'mile12warrior@gmail.com';
+  const joyceNotes = 'Approves public wording before it is published. She reads and answers OnlyAClick mail at mile12warrior@gmail.com. Bookings go to admin@mile12warrior.com.';
+  const joyceContact = db.prepare(`
+    SELECT id FROM marketing_contacts
+    WHERE name = 'Joyce Cooke'
+       OR lower(email) = 'joyce@mile12warrior.com'
+       OR lower(email) = 'mile12warrior@gmail.com'
+    ORDER BY CASE WHEN name = 'Joyce Cooke' THEN 0 ELSE 1 END, id
+    LIMIT 1
+  `).get();
   if (!joyceContact) {
     db.prepare(`
       INSERT INTO marketing_contacts (name, title, email, phone, whatsapp, notes, sort_order, partner_visible)
-      VALUES ('Joyce Cooke', 'Owner', 'joyce@mile12warrior.com', '(916) 292-7411', '', ?, 10, 1)
-    `).run('Approves public wording before it is published. Bookings go to admin@mile12warrior.com.');
+      VALUES ('Joyce Cooke', 'Owner', ?, '(916) 292-7411', '', ?, 10, 1)
+    `).run(joyceEmail, joyceNotes);
   } else {
     db.prepare(`
       UPDATE marketing_contacts
-      SET sort_order = 10, partner_visible = 1
+      SET name = 'Joyce Cooke',
+          title = 'Owner',
+          email = ?,
+          phone = '(916) 292-7411',
+          notes = ?,
+          sort_order = 10,
+          partner_visible = 1
       WHERE id = ?
-    `).run(joyceContact.id);
+    `).run(joyceEmail, joyceNotes, joyceContact.id);
   }
   for (const member of onlyaclickPortal.TEAM) {
     db.prepare(`
@@ -1428,7 +1433,7 @@ try {
     `).run(officeName, officeNotes);
   }
 
-  const directionKey = 'onlyaclick-path-5';
+  const directionKey = 'onlyaclick-path-6';
   const directionRow = db.prepare(
     "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_direction'"
   ).get();
