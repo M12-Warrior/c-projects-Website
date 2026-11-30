@@ -152,7 +152,7 @@ var NewDriverHub = (function () {
   function renderCoursePanel(panel) {
     var stats = getCourseStats();
     panel.innerHTML =
-      '<p class="nd-hub-tab-desc">10 modules, 47 lessons, knowledge checks, and a certificate of completion — <strong style="color:var(--green)">FREE</strong>. Score 100% on every quiz with zero retakes to qualify for the <a href="/drivers-wall">Driver\u2019s Wall</a>.</p>' +
+      '<p class="nd-hub-tab-desc">10 modules, 47 lessons, knowledge checks, and a certificate of completion — <strong class="nd-hub-course-price" style="color:var(--gold)">$149</strong>. The certificate means the lessons were finished. It is not a license. Score 100% on every quiz with zero retakes to qualify for the <a href="/drivers-wall">Driver\u2019s Wall</a>.</p>' +
       '<div class="nd-hub-course-progress">' +
         '<div class="nd-hub-progress-bar nd-hub-progress-bar-lg"><div class="nd-hub-progress-fill nd-hub-progress-fill-course" style="width:' + stats.pct + '%"></div></div>' +
         '<p class="nd-hub-progress-label">' + stats.label + '</p>' +
@@ -166,6 +166,16 @@ var NewDriverHub = (function () {
         maybePromptEngagement('course');
       });
     }
+    fetch('/api/shop/payment-config', { credentials: 'include' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!(data && (data.freeAccess || data.freeDigitalAccess))) return;
+        var price = panel.querySelector('.nd-hub-course-price');
+        if (!price) return;
+        price.textContent = 'open while checkout is paused';
+        price.style.color = 'var(--green)';
+      })
+      .catch(function () {});
   }
 
   function mount(container, opts) {

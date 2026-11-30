@@ -206,8 +206,8 @@
       <p class="course-seo-lead" style="max-width:640px;margin:12px auto 0;font-size:0.95rem;color:var(--text-2);line-height:1.65;text-align:left">A <strong>90-day CDL new-driver onboarding course</strong> focused on fatigue awareness, HOS-aligned rest habits, inspections, defensive driving, and wellness — built for professional truck drivers in their first months on the road. Work at your own pace, pass knowledge checks, and pair the course with the free <a href="/packets/new-driver" style="color:var(--gold-light)">New Driver Packet</a>. Educational only — verify current FMCSA rules at <a href="https://www.fmcsa.dot.gov/regulations/hours-of-service" target="_blank" rel="noopener noreferrer" style="color:var(--gold-light)">fmcsa.dot.gov</a>.</p>
       <div class="course-price-row">
         <div class="course-price-badge">
-          <span class="course-price" id="courseHeroPrice" style="color:var(--green)">FREE</span>
-          <span class="course-price-label" id="courseHeroPriceLabel">full course<br>access now</span>
+          <span class="course-price" id="courseHeroPrice" style="color:var(--gold)">$149</span>
+          <span class="course-price-label" id="courseHeroPriceLabel">one-time · Module 1<br>preview free</span>
         </div>
       </div>
       <div class="course-stats">
@@ -1152,7 +1152,7 @@ function renderModule1Locked(main) {
   var html = '<div class="purchase-overlay">';
   html += '<div class="purchase-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>';
   html += '<h2>Module 1 preview</h2>';
-  html += '<p>Module 1 preview is available to authorized test accounts only. Sign in with an approved account, or purchase the full course when enrollment opens.</p>';
+  html += '<p>Module 1 preview is available to authorized test accounts. Sign in with an approved account, or buy the full course for $149.</p>';
   html += '<p style="margin-top:12px;font-size:.9rem;color:var(--text-2)">The <strong>Tier 1 New Driver Packet</strong> is always free — use the checklist or print the full packet anytime.</p>';
   html += '<p style="margin-top:12px"><a href="/packets/new-driver" class="btn btn-glass">View free packet checklist</a> <a href="/#packets" class="btn btn-glass" style="margin-left:8px">Print free packet</a></p>';
   html += '<p style="margin-top:16px"><a href="/login" class="btn btn-primary">Sign in</a> <a href="/shop" class="btn btn-glass" style="margin-left:8px">Shop</a></p>';
@@ -1167,7 +1167,7 @@ function renderPurchaseOverlay(main) {
   html += '<h2>Full course — $149</h2>';
   html += '<p>Unlock all 10 modules, quizzes, certificate of completion, and the included New Driver Packet. Module 1 preview stays available to approved accounts.</p>';
   html += '<p style="margin-top:16px"><a href="/contact" class="btn btn-primary">Contact us</a> <a href="/shop" class="btn btn-glass" style="margin-left:8px">Shop</a></p>';
-  html += '<button class="purchase-restore" onclick="restoreAccess()">Already enrolled? Restore access</button>';
+  html += '<button class="purchase-restore" onclick="restoreAccess()">Already purchased? Restore access</button>';
   html += '</div>';
   main.innerHTML = html;
 }
@@ -1198,7 +1198,7 @@ function restoreAccess() {
         else if (accessFlags.hasModule1Preview) selectModule(1);
         return;
       }
-      alert('No course enrollment found for this account. If you purchased on another account, sign in with that account or contact support at joyce@mile12warrior.com.');
+      alert('No course purchase found for this account. If you purchased on another account, sign in with that account or contact support at joyce@mile12warrior.com.');
     })
     .catch(function() {
       alert('Unable to verify access. Please sign in and try again.');
@@ -1547,7 +1547,7 @@ function applyAccessFlags(data) {
     } else if (accessFlags.hasCourseAccess) {
       priceEl.textContent = 'UNLOCKED';
       priceEl.style.color = 'var(--green)';
-      labelEl.innerHTML = 'your enrollment<br>is active';
+      labelEl.innerHTML = 'your course<br>is open';
     } else {
       priceEl.textContent = '$149';
       priceEl.style.color = 'var(--gold)';

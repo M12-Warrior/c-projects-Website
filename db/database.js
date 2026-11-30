@@ -4,7 +4,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const BLOG_POSTS_SEED = require('./blog-posts-seed.js');
-const { DB_PATH } = require('../lib/paths');
+const { DB_PATH, MARKETING_FILES_DIR } = require('../lib/paths');
+const onlyaclickPortal = require('../lib/onlyaclickPortal');
 
 // On Railway (or any host), set DB_PATH to a persistent volume path, e.g. /data/drivershield.db
 const dbPath = DB_PATH;
@@ -1162,21 +1163,50 @@ try {
   console.error('[security] DISABLE_2FA escape hatch failed (continuing):', err && err.message ? err.message : err);
 }
 
-// Seed Relevant Search Media marketer accounts + engagement (idempotent)
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS marketing_portal_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    );
+    CREATE TABLE IF NOT EXISTS marketing_drafts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      page_path TEXT NOT NULL,
+      page_label TEXT DEFAULT '',
+      search_title TEXT DEFAULT '',
+      meta_description TEXT DEFAULT '',
+      image_alt TEXT DEFAULT '',
+      suggestion TEXT DEFAULT '',
+      caution TEXT DEFAULT '',
+      sensitive INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'submitted',
+      review_note TEXT DEFAULT '',
+      created_by INTEGER REFERENCES users(id),
+      reviewed_by INTEGER REFERENCES users(id),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_marketing_drafts_status ON marketing_drafts(status, updated_at DESC);
+  `);
+  const addCol = (sql) => {
+    try { db.exec(sql); } catch (_) {}
+  };
+  addCol('ALTER TABLE marketing_files ADD COLUMN partner_visible INTEGER NOT NULL DEFAULT 1');
+  addCol('ALTER TABLE marketing_notes ADD COLUMN partner_visible INTEGER NOT NULL DEFAULT 1');
+  addCol('ALTER TABLE marketing_progress ADD COLUMN partner_visible INTEGER NOT NULL DEFAULT 1');
+  addCol('ALTER TABLE marketing_contacts ADD COLUMN partner_visible INTEGER NOT NULL DEFAULT 1');
+  addCol('ALTER TABLE marketing_site_info ADD COLUMN partner_visible INTEGER NOT NULL DEFAULT 1');
+} catch (err) {
+  console.error('[database] marketing portal columns failed:', err && err.message ? err.message : err);
+}
+
+// Seed marketing partners. Relevant Search Media stays closed. OnlyAClick gets the portal.
 try {
   function makeTempPassword() {
     return crypto.randomBytes(9).toString('base64url');
   }
 
-  const workflowSummary = [
-    'Term: 29 July 2026 – 28 July 2027 (Standard, $2,099 for full 12 months).',
-    'No website rebuild. Optimize existing URLs first; new pages only if owner approves case by case.',
-    'No direct live site edits. Website change requests by email; owner/developer implements approved items.',
-    'Google Analytics, Search Console, GBP, Calendar, Drive/Docs shares: Thomas@relevantsearchmedia.com only (outside the site).',
-    'Portal logins: Thomas (CEO) and Adam (VP) for progress, notes, messages, and calendars. Daily sign-in + idle timeout.',
-    'Blogs: draft share → owner approval → owner/developer publish.',
-    'Genuine off-page only. Monthly reporting as agreed.'
-  ].join('\n');
+  const workflowSummary = onlyaclickPortal.workflowSummary();
 
   const eng = db.prepare('SELECT id FROM marketing_engagement WHERE id = 1').get();
   if (!eng) {
@@ -1186,101 +1216,66 @@ try {
         start_date, end_date, workflow_summary
       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      'Relevant Search Media',
-      'Standard',
-      12,
-      '$2,099',
-      'Full 12-month term (not monthly)',
-      '2026-07-29',
-      '2027-07-28',
+      'OnlyAClick',
+      'Visibility, search, and content',
+      0,
+      '',
+      'The signed agreement holds the fee and the term. This portal does not store the price.',
+      '2026-11-29',
+      null,
       workflowSummary
     );
   } else {
     db.prepare(`
       UPDATE marketing_engagement SET
-        company_name = 'Relevant Search Media',
-        package_name = 'Standard',
-        term_months = 12,
-        investment_total = '$2,099',
-        investment_note = 'Full 12-month term (not monthly)',
-        start_date = '2026-07-29',
-        end_date = '2027-07-28',
+        company_name = 'OnlyAClick',
+        package_name = 'Visibility, search, and content',
+        term_months = 0,
+        investment_total = '',
+        investment_note = 'The signed agreement holds the fee and the term. This portal does not store the price.',
+        start_date = '2026-11-29',
+        end_date = NULL,
         workflow_summary = ?,
         updated_at = CURRENT_TIMESTAMP
       WHERE id = 1
     `).run(workflowSummary);
   }
 
-  // Contacts: Thomas = Google + portal; Adam = portal only (no Google property access)
+  // Former partner. Kept for Joyce's records and hidden from OnlyAClick. No access.
+  const rsmEnded = 'Partnership ended November 2026. No portal login and no Google access. Mile 12 Warrior moved to OnlyAClick.';
   try {
     db.prepare(`
       UPDATE marketing_contacts
-      SET title = 'CEO',
+      SET title = 'Former partner',
           email = 'Thomas@relevantsearchmedia.com',
-          phone = '+1 202 609 6641',
-          whatsapp = '+1 202 609 6641',
-          notes = 'CEO. Portal login + sole Google access email (Analytics, Search Console, GBP, Calendar, Drive). USA: +1 202 609 6641. Australia: +61 489 905 970. Also info@relevantsearchmedia.com. Website: https://www.relevantsearchmedia.com'
+          notes = ?,
+          partner_visible = 0
       WHERE name = 'Thomas Dsouza'
-    `).run();
+    `).run(rsmEnded);
     db.prepare(`
       UPDATE marketing_contacts
-      SET title = 'Vice President',
+      SET title = 'Former partner',
           email = 'adam@relevantsearchmedia.com',
-          phone = '+1 (904) 539 5781',
-          whatsapp = '+1 (202) 609 6643',
-          notes = 'VP. Portal-only login (messages, notes, progress, calendar). No Google Analytics/Search Console/GBP/Drive owner shares — those stay on Thomas@relevantsearchmedia.com. Company: https://www.relevantsearchmedia.com'
+          notes = ?,
+          partner_visible = 0
       WHERE name = 'Adam Walker'
-    `).run();
+    `).run(rsmEnded);
   } catch (_) {}
-
-  const contactCount = db.prepare('SELECT COUNT(*) AS c FROM marketing_contacts').get().c;
-  if (contactCount === 0) {
-    const insContact = db.prepare(`
-      INSERT INTO marketing_contacts (name, title, email, phone, whatsapp, notes, sort_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    insContact.run(
-      'Thomas Dsouza',
-      'CEO',
-      'Thomas@relevantsearchmedia.com',
-      '+1 202 609 6641',
-      '+1 202 609 6641',
-      'CEO. Portal login + sole Google access email (Analytics, Search Console, GBP, Calendar, Drive). USA: +1 202 609 6641. Australia: +61 489 905 970. Also info@relevantsearchmedia.com. Website: https://www.relevantsearchmedia.com',
-      1
-    );
-    insContact.run(
-      'Adam Walker',
-      'Vice President',
-      'adam@relevantsearchmedia.com',
-      '+1 (904) 539 5781',
-      '+1 (202) 609 6643',
-      'VP. Portal-only login (messages, notes, progress, calendar). No Google property shares — those stay on Thomas@relevantsearchmedia.com. Company: https://www.relevantsearchmedia.com',
-      2
-    );
-  }
 
   const marketers = [
     {
       username: 'rsm-thomas',
       email: 'Thomas@relevantsearchmedia.com',
-      envKey: 'MARKETING_THOMAS_PASSWORD',
-      label: 'Thomas Dsouza (CEO)',
-      bio: 'Relevant Search Media — CEO; portal + Google access contact'
+      bio: 'Relevant Search Media — partnership ended November 2026. Login stays closed.'
     },
     {
       username: 'rsm-adam',
       email: 'adam@relevantsearchmedia.com',
-      envKey: 'MARKETING_ADAM_PASSWORD',
-      label: 'Adam Walker (VP)',
-      bio: 'Relevant Search Media — VP; portal-only (no Google property access)'
+      bio: 'Relevant Search Media — partnership ended November 2026. Login stays closed.'
     }
   ];
 
-  // Partner logins are closed. Flip this to true to restore Relevant Search Media access.
-  const MARKETING_PARTNER_ACCESS_OPEN = false;
-  const partnerDisabled = MARKETING_PARTNER_ACCESS_OPEN ? 0 : 1;
-
-  const createdCreds = [];
+  // Partnership ended November 2026. These logins stay closed on every boot.
   for (const m of marketers) {
     const existing = db.prepare(
       'SELECT id FROM users WHERE username = ? OR lower(email) = lower(?)'
@@ -1288,81 +1283,240 @@ try {
     if (existing) {
       db.prepare(`
         UPDATE users
-        SET username = ?, email = ?, role = 'marketer', account_disabled = ?, bio = ?
+        SET username = ?, email = ?, role = 'marketer', account_disabled = 1, bio = ?
         WHERE id = ?
-      `).run(m.username, m.email, partnerDisabled, m.bio, existing.id);
+      `).run(m.username, m.email, m.bio, existing.id);
       continue;
     }
-    if (!MARKETING_PARTNER_ACCESS_OPEN) {
+    db.prepare(`
+      INSERT INTO users (username, email, password, role, bio, account_disabled)
+      VALUES (?, ?, ?, 'marketer', ?, 1)
+    `).run(m.username, m.email, bcrypt.hashSync(makeTempPassword(), 10), m.bio);
+  }
+
+  const credPath = path.join(__dirname, '..', '.marketing-credentials.local');
+  for (const member of onlyaclickPortal.TEAM) {
+    const fromEnv = process.env[member.envKey] && String(process.env[member.envKey]).trim();
+    const existing = db.prepare(
+      'SELECT id, username FROM users WHERE username = ? OR lower(email) = lower(?)'
+    ).get(member.username, member.email);
+    if (existing && existing.username !== member.username) {
+      console.error('[marketing] ' + member.email + ' is already used by another login. That OnlyAClick seat was not created.');
+      continue;
+    }
+    if (!existing) {
+      if (!fromEnv && isProduction) {
+        console.warn('[marketing] ' + member.username + ' was not created. Set ' + member.envKey + ' on the host.');
+        continue;
+      }
+      const password = fromEnv || makeTempPassword();
       db.prepare(`
         INSERT INTO users (username, email, password, role, bio, account_disabled)
-        VALUES (?, ?, ?, 'marketer', ?, 1)
-      `).run(m.username, m.email, bcrypt.hashSync(makeTempPassword(), 10), m.bio);
-      continue;
+        VALUES (?, ?, ?, 'marketer', ?, 0)
+      `).run(member.username, member.email, bcrypt.hashSync(password, 10), member.bio);
+      if (!fromEnv) {
+        const block = [
+          '',
+          member.name + ' — OnlyAClick portal',
+          'Portal: https://mile12warrior.com/marketing  (sign in at /login)',
+          'Username: ' + member.username,
+          'Email:    ' + member.email,
+          'Password: ' + password,
+          'Set ' + member.envKey + ' to this same password on Railway before the first live boot.',
+          'Sessions: fresh sign-in at least every 24 hours; idle timeout 2 hours.',
+          ''
+        ].join('\n');
+        try {
+          fs.appendFileSync(credPath, block, { encoding: 'utf8', mode: 0o600 });
+        } catch (_) {}
+      }
+    } else {
+      db.prepare(`
+        UPDATE users
+        SET email = ?, role = 'marketer', account_disabled = 0, bio = ?
+        WHERE id = ?
+      `).run(member.email, member.bio, existing.id);
+      if (fromEnv) {
+        db.prepare('UPDATE users SET password = ? WHERE id = ?')
+          .run(bcrypt.hashSync(fromEnv, 10), existing.id);
+      }
     }
-    const fromEnv = process.env[m.envKey] && String(process.env[m.envKey]).trim();
-    const password = fromEnv || makeTempPassword();
+    const contact = db.prepare(
+      'SELECT id FROM marketing_contacts WHERE lower(email) = lower(?)'
+    ).get(member.email);
+    if (contact) {
+      db.prepare(`
+        UPDATE marketing_contacts
+        SET name = ?, title = ?, phone = ?, notes = ?, sort_order = ?, partner_visible = 1
+        WHERE id = ?
+      `).run(member.name, member.title, member.phone || '', member.notes, member.sort, contact.id);
+    } else {
+      db.prepare(`
+        INSERT INTO marketing_contacts (name, title, email, phone, whatsapp, notes, sort_order, partner_visible)
+        VALUES (?, ?, ?, ?, '', ?, ?, 1)
+      `).run(member.name, member.title, member.email, member.phone || '', member.notes, member.sort);
+    }
+  }
+  try {
     db.prepare(`
-      INSERT INTO users (username, email, password, role, bio)
-      VALUES (?, ?, ?, 'marketer', ?)
-    `).run(m.username, m.email, bcrypt.hashSync(password, 10), m.bio);
-    if (!fromEnv) {
-      createdCreds.push({ label: m.label, username: m.username, email: m.email, password: password });
+      UPDATE marketing_contacts
+      SET sort_order = 10, partner_visible = 1
+      WHERE lower(email) = 'joyce@mile12warrior.com'
+    `).run();
+  } catch (_) {}
+
+  const opened = db.prepare(
+    "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_opened'"
+  ).get();
+  if (!opened) {
+    for (const table of ['marketing_files', 'marketing_notes', 'marketing_progress', 'marketing_contacts', 'marketing_site_info']) {
+      db.prepare('UPDATE ' + table + ' SET partner_visible = 0').run();
     }
+    const infoIns = db.prepare(
+      'INSERT INTO marketing_site_info (title, body, partner_visible) VALUES (?, ?, 1)'
+    );
+    for (const item of onlyaclickPortal.SITE_INFO) infoIns.run(item.title, item.body);
+    const progressIns = db.prepare(`
+      INSERT INTO marketing_progress (title, details, status, month_label, sort_order, partner_visible)
+      VALUES (?, ?, ?, ?, ?, 1)
+    `);
+    for (const item of onlyaclickPortal.PROGRESS) {
+      progressIns.run(item.title, item.details, item.status, item.month_label, item.sort_order);
+    }
+    db.prepare(
+      "INSERT INTO marketing_portal_meta (key, value) VALUES ('onlyaclick_opened', datetime('now'))"
+    ).run();
   }
 
-  // If Adam was previously disabled, ensure a fresh temp password is issued once for portal access.
-  if (MARKETING_PARTNER_ACCESS_OPEN) {
-    try {
-      const adam = db.prepare("SELECT id FROM users WHERE username = 'rsm-adam'").get();
-      const credPath = path.join(__dirname, '..', '.marketing-credentials.local');
-      const needAdamCred = adam && (!fs.existsSync(credPath) || !fs.readFileSync(credPath, 'utf8').includes('rsm-adam'));
-      if (adam && needAdamCred && !process.env.MARKETING_ADAM_PASSWORD) {
-        const password = makeTempPassword();
-        db.prepare('UPDATE users SET password = ?, role = ?, account_disabled = 0 WHERE id = ?')
-          .run(bcrypt.hashSync(password, 10), 'marketer', adam.id);
-        createdCreds.push({
-          label: 'Adam Walker (VP)',
-          username: 'rsm-adam',
-          email: 'adam@relevantsearchmedia.com',
-          password: password
-        });
-      }
-    } catch (_) {}
+  const joyceContact = db.prepare(
+    "SELECT id FROM marketing_contacts WHERE lower(email) = 'joyce@mile12warrior.com'"
+  ).get();
+  if (!joyceContact) {
+    db.prepare(`
+      INSERT INTO marketing_contacts (name, title, email, phone, whatsapp, notes, sort_order, partner_visible)
+      VALUES ('Joyce Cooke', 'Owner', 'joyce@mile12warrior.com', '(916) 292-7411', '', ?, 10, 1)
+    `).run('Approves public wording before it is published. Bookings go to admin@mile12warrior.com.');
+  } else {
+    db.prepare(`
+      UPDATE marketing_contacts
+      SET sort_order = 10, partner_visible = 1
+      WHERE id = ?
+    `).run(joyceContact.id);
+  }
+  for (const member of onlyaclickPortal.TEAM) {
+    db.prepare(`
+      UPDATE marketing_contacts
+      SET partner_visible = 1
+      WHERE lower(email) = lower(?)
+    `).run(member.email);
   }
 
-  if (createdCreds.length) {
-    let existingLines = '';
-    const credPath = path.join(__dirname, '..', '.marketing-credentials.local');
-    try {
-      if (fs.existsSync(credPath)) existingLines = fs.readFileSync(credPath, 'utf8');
-    } catch (_) {}
-    const lines = [
-      'Mile 12 Warrior — marketing partner portal logins',
-      'Portal: /marketing  (sign in at /login)',
-      'Sessions: fresh sign-in required at least every 24 hours; idle timeout 2 hours.',
-      'Google shares (Analytics, GSC, GBP, Calendar, Drive): Thomas@relevantsearchmedia.com ONLY.',
-      'Adam is portal-only.',
-      '',
-      existingLines.trim(),
-      ''
-    ];
-    for (const c of createdCreds) {
-      if (existingLines.includes(c.username)) continue;
-      lines.push(c.label);
-      lines.push('  Username: ' + c.username);
-      lines.push('  Email:    ' + c.email);
-      lines.push('  Password: ' + c.password);
-      lines.push('');
-      console.warn('[marketing] Portal login ready for ' + c.username + ' — see .marketing-credentials.local');
+  // Joyce's copy of the OnlyAClick office. Hidden from marketers. They already have it on Juan's card.
+  const officeName = 'OnlyAClick office';
+  const officeNotes = '401 East Jackson Street, Ste 2340-J66, Tampa, FL 33602. From their email signature and Juan Pérez Torres\'s card, kept for Joyce\'s records.';
+  const office = db.prepare('SELECT id FROM marketing_contacts WHERE name = ?').get(officeName);
+  if (office) {
+    db.prepare(`
+      UPDATE marketing_contacts
+      SET title = 'Office', email = '', phone = '', notes = ?, sort_order = 11, partner_visible = 0
+      WHERE id = ?
+    `).run(officeNotes, office.id);
+  } else {
+    db.prepare(`
+      INSERT INTO marketing_contacts (name, title, email, phone, whatsapp, notes, sort_order, partner_visible)
+      VALUES (?, 'Office', '', '', '', ?, 11, 0)
+    `).run(officeName, officeNotes);
+  }
+
+  const directionKey = 'onlyaclick-path-5';
+  const directionRow = db.prepare(
+    "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_direction'"
+  ).get();
+  if (!directionRow || directionRow.value !== directionKey) {
+    db.prepare(
+      'DELETE FROM marketing_site_info WHERE created_by IS NULL AND COALESCE(partner_visible, 1) = 1'
+    ).run();
+    db.prepare(
+      'DELETE FROM marketing_progress WHERE created_by IS NULL AND COALESCE(partner_visible, 1) = 1'
+    ).run();
+    const infoIns = db.prepare(
+      'INSERT INTO marketing_site_info (title, body, partner_visible) VALUES (?, ?, 1)'
+    );
+    for (const item of onlyaclickPortal.SITE_INFO) infoIns.run(item.title, item.body);
+    const progressIns = db.prepare(`
+      INSERT INTO marketing_progress (title, details, status, month_label, sort_order, partner_visible)
+      VALUES (?, ?, ?, ?, ?, 1)
+    `);
+    for (const item of onlyaclickPortal.PROGRESS) {
+      progressIns.run(item.title, item.details, item.status, item.month_label, item.sort_order);
     }
-    try {
-      fs.writeFileSync(credPath, lines.filter(Boolean).join('\n') + '\n', { encoding: 'utf8', mode: 0o600 });
-    } catch (writeErr) {
-      for (const c of createdCreds) {
-        console.warn('[marketing] ' + c.username + ' / ' + c.password);
+    db.prepare(`
+      INSERT INTO marketing_portal_meta (key, value) VALUES ('onlyaclick_direction', ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(directionKey);
+  }
+
+  try {
+    const reportSrc = 'C:\\Users\\M-12\\Only a Click\\OnlyaClick-Growth-Opportunity-Report-Mile-12-Warrior-LLC.pdf';
+    const reportName = 'OnlyaClick-Growth-Opportunity-Report-Mile-12-Warrior-LLC.pdf';
+    if (fs.existsSync(reportSrc)) {
+      const already = db.prepare(
+        'SELECT id FROM marketing_files WHERE original_name = ? AND COALESCE(partner_visible, 0) = 1'
+      ).get(reportName);
+      if (!already) {
+        if (!fs.existsSync(MARKETING_FILES_DIR)) fs.mkdirSync(MARKETING_FILES_DIR, { recursive: true });
+        const stored = crypto.randomBytes(16).toString('hex') + '.pdf';
+        const dest = path.join(MARKETING_FILES_DIR, stored);
+        fs.copyFileSync(reportSrc, dest);
+        db.prepare(`
+          INSERT INTO marketing_files (
+            title, original_name, stored_name, mime_type, size_bytes, notes, uploaded_by, partner_visible
+          ) VALUES (?, ?, ?, 'application/pdf', ?, ?, NULL, 1)
+        `).run(
+          'OnlyAClick growth report — November 19, 2026',
+          reportName,
+          stored,
+          fs.statSync(dest).size,
+          'OnlyAClick growth report from November 19, 2026, reviewed with Joyce on November 23.'
+        );
       }
     }
+  } catch (reportErr) {
+    console.error('[marketing] OnlyAClick report copy failed:', reportErr && reportErr.message ? reportErr.message : reportErr);
+  }
+  try {
+    db.prepare('UPDATE marketing_files SET notes = ? WHERE original_name = ?').run(
+      'OnlyAClick growth report from November 19, 2026, reviewed with Joyce on November 23.',
+      'OnlyaClick-Growth-Opportunity-Report-Mile-12-Warrior-LLC.pdf'
+    );
+  } catch (_) {}
+  try {
+    const cardSrc = 'C:\\Users\\M-12\\.cursor\\projects\\e-Projects-Website\\assets\\Email_Signature__1_-9d5458eb-1414-449d-8371-1765adaaeaa3.png';
+    const cardName = 'juan-perez-torres-onlyaclick-card.png';
+    if (fs.existsSync(cardSrc)) {
+      const already = db.prepare(
+        'SELECT id FROM marketing_files WHERE original_name = ? AND COALESCE(partner_visible, 0) = 1'
+      ).get(cardName);
+      if (!already) {
+        if (!fs.existsSync(MARKETING_FILES_DIR)) fs.mkdirSync(MARKETING_FILES_DIR, { recursive: true });
+        const stored = crypto.randomBytes(16).toString('hex') + '.png';
+        const dest = path.join(MARKETING_FILES_DIR, stored);
+        fs.copyFileSync(cardSrc, dest);
+        db.prepare(`
+          INSERT INTO marketing_files (
+            title, original_name, stored_name, mime_type, size_bytes, notes, uploaded_by, partner_visible
+          ) VALUES (?, ?, ?, 'image/png', ?, ?, NULL, 1)
+        `).run(
+          'Juan Pérez Torres — OnlyAClick card',
+          cardName,
+          stored,
+          fs.statSync(dest).size,
+          'SEO Account Manager. 772-766-7545. juan.p@onlyaclick.com. 401 East Jackson Street, Ste 2340-J66, Tampa, FL 33602.'
+        );
+      }
+    }
+  } catch (cardErr) {
+    console.error('[marketing] OnlyAClick card copy failed:', cardErr && cardErr.message ? cardErr.message : cardErr);
   }
 } catch (err) {
   console.error('[database] marketing partner seed failed:', err && err.message ? err.message : err);

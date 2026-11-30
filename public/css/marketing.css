@@ -201,6 +201,9 @@ body.marketing-portal-page .page-shell { background: transparent; }
 .mkt-status.in_progress { color: var(--gold-light); border-color: rgba(212,175,55,0.4); }
 .mkt-status.done { color: #7dcea0; border-color: rgba(125,206,160,0.4); }
 .mkt-status.blocked { color: #f0a090; border-color: rgba(232,116,97,0.4); }
+.mkt-status.submitted { color: var(--gold-light); border-color: rgba(212,175,55,0.4); }
+.mkt-status.approved { color: #7dcea0; border-color: rgba(125,206,160,0.4); }
+.mkt-status.declined { color: #f0a090; border-color: rgba(232,116,97,0.4); }
 .mkt-thread {
   max-height: 360px;
   overflow-y: auto;

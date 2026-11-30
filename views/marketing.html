@@ -36,8 +36,9 @@
       <header class="mkt-hero">
         <div class="mkt-badge">Partner workspace</div>
         <h1>Marketing Partner Portal</h1>
-        <p id="mktWelcome">Sign in required. Partner access is closed. Notes and files stay here if that partnership reopens.</p>
+        <p id="mktWelcome">Sign in with the OnlyAClick partner account. Drafts wait here for Joyce before anything goes on the public site.</p>
         <p class="mkt-muted" style="margin-top:10px">Security: marketing partner sessions require a fresh sign-in at least once every 24 hours, and end after 2 hours of inactivity.</p>
+        <p class="mkt-muted" style="margin-top:10px">Mile 12 Warrior provides educational information, not legal or medical advice. Drivers should check current rules at fmcsa.dot.gov and dot.ca.gov and talk with qualified professionals for compliance questions.</p>
       </header>
 
       <div id="mktDenied" class="mkt-card hidden">
@@ -48,6 +49,7 @@
       <div id="mktApp" class="hidden">
         <div class="mkt-tabs" role="tablist" id="mktTabs">
           <button type="button" class="mkt-tab active" data-tab="overview">Overview</button>
+          <button type="button" class="mkt-tab" data-tab="drafts">Drafts</button>
           <button type="button" class="mkt-tab" data-tab="progress">Progress</button>
           <button type="button" class="mkt-tab" data-tab="siteinfo">Site info</button>
           <button type="button" class="mkt-tab" data-tab="shared">Shared notes</button>
@@ -79,22 +81,48 @@
             </details>
             <details class="mkt-card mkt-fold">
               <summary class="mkt-fold-summary">
-                <span class="mkt-fold-title">Owner position — next 90 days</span>
-                <span class="mkt-fold-hint">UX + SEO hybrid brief for review</span>
+                <span class="mkt-fold-title">How to work here</span>
+                <span class="mkt-fold-hint">Drafts, then Joyce approves</span>
               </summary>
               <div class="mkt-fold-body">
-                <p class="mkt-muted">Proposed UX + SEO hybrid for review before our strategy meeting. Please read and reply with feedback.</p>
-                <p style="margin:14px 0 0"><a href="/marketing/next-90-days" class="mkt-btn mkt-btn-primary">Open next-90-days brief</a></p>
+                <p class="mkt-muted">OnlyAClick is the only marketing path: search visibility, clearer pages for drivers, fleets, and talks, content Joyce approves, and the Google Business Profile. Read Site info before writing. Send drafts here. Joyce approves them before anything goes on the site. The November 19 report, as discussed on November 23, is in Files.</p>
+                <p style="margin:14px 0 0"><button type="button" class="mkt-btn mkt-btn-primary" id="gotoDraftsTab">Open Drafts</button></p>
               </div>
             </details>
             <details class="mkt-card mkt-fold">
               <summary class="mkt-fold-summary">
                 <span class="mkt-fold-title">Shared files</span>
-                <span class="mkt-fold-hint">SEO workbooks and attachments — open the Files tab to upload</span>
+                <span class="mkt-fold-hint">The growth report and new attachments</span>
               </summary>
               <div class="mkt-fold-body">
-                <p class="mkt-muted">SEO workbook CSVs and other attachments for reference. Upload more anytime from the Files tab.</p>
+                <p class="mkt-muted">The growth report is here, along with anything you upload. Older files from a previous partner stay off this login.</p>
                 <p style="margin:14px 0 0"><button type="button" class="mkt-btn mkt-btn-primary" id="gotoFilesTab">Open Files tab</button></p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section class="mkt-panel" id="panel-drafts">
+          <div class="mkt-fold-stack">
+            <details class="mkt-card mkt-fold" open>
+              <summary class="mkt-fold-summary">
+                <span class="mkt-fold-title">Drafts for Joyce</span>
+                <span class="mkt-fold-hint">Search title, description, image wording, or a page idea</span>
+              </summary>
+              <div class="mkt-fold-body">
+                <p class="mkt-muted">Choose a page that is already on the site, or describe a new page. Social Butterflies pages are not listed. Safety, medical, speed, equipment, and legal pages can take a search draft. The lesson itself waits for Joyce. Nothing on this tab changes the live site.</p>
+                <form class="mkt-form" id="draftForm">
+                  <select name="page_path" id="draftPage" required></select>
+                  <input name="idea_name" id="draftIdeaName" class="hidden" placeholder="New page idea, in a few words" maxlength="120">
+                  <p class="mkt-muted" id="draftCaution"></p>
+                  <input name="search_title" placeholder="Search title (about 60 characters)" maxlength="200">
+                  <textarea name="meta_description" placeholder="Short description for search (about 160 characters)" maxlength="400"></textarea>
+                  <input name="image_alt" placeholder="What the picture shows" maxlength="300">
+                  <textarea name="suggestion" placeholder="Other wording or the reason for a new page" maxlength="8000"></textarea>
+                  <button type="submit" class="mkt-btn mkt-btn-primary">Send draft</button>
+                  <div id="draftStatus"></div>
+                </form>
+                <ul class="mkt-list" id="draftList"></ul>
               </div>
             </details>
           </div>
@@ -137,7 +165,7 @@
                 <span class="mkt-fold-hint">Brand notes, keywords, access, URLs</span>
               </summary>
               <div class="mkt-fold-body">
-                <p class="mkt-muted">Shared facts both sides need (brand notes, keywords focus, access status, URLs). Temporary items can be deleted.</p>
+                <p class="mkt-muted">These are the working facts. The ones Joyce saved stay put. Add a new note when something should be updated.</p>
                 <form class="mkt-form" id="siteInfoForm">
                   <input name="title" placeholder="Title" required maxlength="200">
                   <textarea name="body" placeholder="Details" maxlength="10000"></textarea>
@@ -154,10 +182,10 @@
             <details class="mkt-card mkt-fold" open>
               <summary class="mkt-fold-summary">
                 <span class="mkt-fold-title">Shared notes</span>
-                <span class="mkt-fold-hint">Text notes for Thomas, Adam, and Mile 12 Warrior</span>
+                <span class="mkt-fold-hint">Text notes for OnlyAClick and Mile 12 Warrior</span>
               </summary>
               <div class="mkt-fold-body">
-                <p class="mkt-muted">Visible to Thomas, Adam, and Mile 12 Warrior. Text only here — put attachments in <strong>Shared files</strong> (multi-upload supported), then mention them in the note. Delete when a note is no longer needed.</p>
+                <p class="mkt-muted">Visible to OnlyAClick and Mile 12 Warrior. Text only here. Put attachments in <strong>Shared files</strong>, then mention them in the note.</p>
                 <form class="mkt-form" id="sharedNoteForm">
                   <input name="title" placeholder="Optional title" maxlength="200">
                   <textarea name="body" placeholder="Note" required maxlength="10000"></textarea>
@@ -174,13 +202,13 @@
             <details class="mkt-card mkt-fold" open>
               <summary class="mkt-fold-summary">
                 <span class="mkt-fold-title">Shared files</span>
-                <span class="mkt-fold-hint">Upload and download SEO workbooks, PDFs, and attachments</span>
+                <span class="mkt-fold-hint">The growth report and anything you add</span>
               </summary>
               <div class="mkt-fold-body">
-                <p class="mkt-muted">Reference library for SEO workbooks, PDFs, and other attachments. Visible to portal users only (not public). You can select <strong>multiple files</strong> in one upload. Max 25MB per file. PDF, CSV, Office docs, images, TXT, MD, ZIP.</p>
+                <p class="mkt-muted">Visible to portal users only. You can select <strong>multiple files</strong> in one upload. Max 25MB per file. PDF, Office docs, images, TXT, MD, or ZIP.</p>
                 <form class="mkt-form" id="fileUploadForm">
                   <input name="title" placeholder="Optional group title (applied to all selected files)" maxlength="200">
-                  <textarea name="notes" placeholder="Optional note for all selected files (e.g. Aug 2026 RSM alignment packet)" maxlength="2000"></textarea>
+                  <textarea name="notes" placeholder="Optional note for the selected files" maxlength="2000"></textarea>
                   <input type="file" name="files" id="fileUploadInput" multiple required>
                   <p class="mkt-muted" id="filePickHint" style="margin:6px 0 0;font-size:0.82rem">No files selected yet. Hold Ctrl (Windows) or Cmd (Mac) to select more than one.</p>
                   <div class="mkt-actions">
@@ -323,6 +351,7 @@
       document.querySelectorAll('.mkt-panel').forEach(function (p) {
         p.classList.toggle('active', p.id === 'panel-' + name);
       });
+      if (name === 'drafts') loadDrafts();
       if (name === 'progress') loadProgress();
       if (name === 'siteinfo') loadSiteInfo();
       if (name === 'shared') loadNotes('shared');
@@ -339,11 +368,15 @@
         el.textContent = 'No engagement record yet.';
         return;
       }
+      var term = Number(eng.term_months) > 0 ? ' · ' + esc(eng.term_months) + ' months' : '';
+      var money = eng.investment_total
+        ? '<p>Investment: ' + esc(eng.investment_total) + (eng.investment_note ? ' — ' + esc(eng.investment_note) : '') + '</p>'
+        : (eng.investment_note ? '<p>' + esc(eng.investment_note) + '</p>' : '');
       el.innerHTML =
         '<p><strong>' + esc(eng.company_name) + '</strong></p>' +
-        '<p>Package: ' + esc(eng.package_name) + ' · ' + esc(eng.term_months) + ' months</p>' +
-        '<p>Investment: ' + esc(eng.investment_total) + ' — ' + esc(eng.investment_note) + '</p>' +
-        (eng.start_date ? '<p>Start: ' + esc(eng.start_date) + (eng.end_date ? ' · End: ' + esc(eng.end_date) : '') + '</p>' : '');
+        '<p>Package: ' + esc(eng.package_name) + term + '</p>' +
+        money +
+        (eng.start_date ? '<p>Kickoff: ' + esc(eng.start_date) + (eng.end_date ? ' · End: ' + esc(eng.end_date) : '') + '</p>' : '');
       var lines = String(eng.workflow_summary || '').split(/\n+/).filter(Boolean);
       rules.innerHTML = lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') || '<li class="mkt-muted">No rules listed.</li>';
     }
@@ -370,7 +403,7 @@
           '<div class="mkt-actions">' +
           '<button type="button" class="mkt-btn" data-prog-status="' + item.id + ':in_progress">In progress</button>' +
           '<button type="button" class="mkt-btn" data-prog-status="' + item.id + ':done">Done</button>' +
-          '<button type="button" class="mkt-btn mkt-btn-danger" data-prog-del="' + item.id + '">Delete</button>' +
+          (me.role === 'admin' || item.created_by === me.id ? '<button type="button" class="mkt-btn mkt-btn-danger" data-prog-del="' + item.id + '">Delete</button>' : '') +
           '</div></div>' +
           (item.details ? '<p class="mkt-muted" style="margin-top:8px;white-space:pre-wrap">' + esc(item.details) + '</p>' : '') +
           '<div class="mkt-meta">Updated ' + esc(fmtDate(item.updated_at)) + (item.updated_by_name ? ' by ' + esc(item.updated_by_name) : '') + '</div>' +
@@ -388,7 +421,7 @@
       list.innerHTML = data.items.map(function (item) {
         return '<li><strong>' + esc(item.title) + '</strong>' +
           '<p class="mkt-muted" style="white-space:pre-wrap;margin-top:6px">' + esc(item.body) + '</p>' +
-          '<div class="mkt-actions"><button type="button" class="mkt-btn mkt-btn-danger" data-info-del="' + item.id + '">Delete</button></div>' +
+          '<div class="mkt-actions">' + (me.role === 'admin' || (item.created_by && item.created_by === me.id) ? '<button type="button" class="mkt-btn mkt-btn-danger" data-info-del="' + item.id + '">Delete</button>' : '') + '</div>' +
           '<div class="mkt-meta">' + esc(fmtDate(item.updated_at)) + (item.created_by_name ? ' · ' + esc(item.created_by_name) : '') + '</div></li>';
       }).join('');
     }
@@ -486,6 +519,9 @@
     document.getElementById('gotoFilesTab').addEventListener('click', function () {
       showTab('files');
     });
+    document.getElementById('gotoDraftsTab').addEventListener('click', function () {
+      showTab('drafts');
+    });
 
     document.getElementById('progressForm').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -555,13 +591,14 @@
       var data = await api('/files');
       var list = document.getElementById('fileList');
       if (!data.files.length) {
-        list.innerHTML = '<li class="mkt-muted">No files yet. Upload the RSM workbook or other reference docs here.</li>';
+        list.innerHTML = '<li class="mkt-muted">No files yet.</li>';
         return;
       }
       list.innerHTML = data.files.map(function (f) {
         return '<li>' +
           '<div class="mkt-actions" style="justify-content:space-between;align-items:flex-start">' +
           '<div><strong>' + esc(f.title || f.original_name) + '</strong>' +
+          (me.role === 'admin' && !f.partner_visible ? ' <span class="mkt-meta">Archived</span>' : '') +
           '<div class="mkt-meta">' + esc(f.original_name) + ' · ' + esc(f.size_label || '') +
           (f.uploaded_by_name ? ' · ' + esc(f.uploaded_by_name) : ' · system') +
           ' · ' + esc(fmtDate(f.created_at)) + '</div>' +
@@ -569,7 +606,7 @@
           '</div>' +
           '<div class="mkt-actions">' +
           '<a class="mkt-btn mkt-btn-primary" href="/api/marketing/files/' + f.id + '/download">Download</a>' +
-          '<button type="button" class="mkt-btn mkt-btn-danger" data-file-del="' + f.id + '">Delete</button>' +
+          (me.role === 'admin' || f.uploaded_by === me.id ? '<button type="button" class="mkt-btn mkt-btn-danger" data-file-del="' + f.id + '">Delete</button>' : '') +
           '</div></div></li>';
       }).join('');
     }
@@ -681,6 +718,126 @@
       }
     });
 
+    function draftCautionFor(path) {
+      var select = document.getElementById('draftPage');
+      var opt = select && select.querySelector('option[value="' + path + '"]');
+      var caution = opt ? (opt.getAttribute('data-caution') || '') : '';
+      var sensitive = opt && opt.getAttribute('data-sensitive') === '1';
+      var el = document.getElementById('draftCaution');
+      if (!el) return;
+      if (path === 'idea') {
+        el.textContent = 'A new page is a suggestion. Joyce decides whether it gets built.';
+      } else if (caution) {
+        el.textContent = caution;
+      } else if (sensitive) {
+        el.textContent = 'This page includes safety, medical, legal, or product limits. Draft the search wording. The lesson itself stays with Joyce.';
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    async function loadDrafts() {
+      var pages = await api('/draft-pages');
+      var select = document.getElementById('draftPage');
+      if (select && !select.getAttribute('data-ready')) {
+        var opts = (pages.pages || []).map(function (p) {
+          return '<option value="' + esc(p.path) + '" data-sensitive="' + (p.sensitive ? '1' : '0') + '" data-caution="' + esc(p.caution || '') + '">' + esc(p.label) + '</option>';
+        }).join('');
+        select.innerHTML = opts + '<option value="idea">New page idea</option>';
+        select.setAttribute('data-ready', '1');
+        draftCautionFor(select.value);
+      }
+      var data = await api('/drafts');
+      var list = document.getElementById('draftList');
+      if (!data.drafts.length) {
+        list.innerHTML = '<li class="mkt-muted">No drafts yet.</li>';
+        return;
+      }
+      list.innerHTML = data.drafts.map(function (d) {
+        var bits = [];
+        if (d.search_title) bits.push('<p><strong>Search title:</strong> ' + esc(d.search_title) + '</p>');
+        if (d.meta_description) bits.push('<p><strong>Description:</strong> ' + esc(d.meta_description) + '</p>');
+        if (d.image_alt) bits.push('<p><strong>Image:</strong> ' + esc(d.image_alt) + '</p>');
+        if (d.suggestion) bits.push('<p style="white-space:pre-wrap"><strong>Suggestion:</strong> ' + esc(d.suggestion) + '</p>');
+        var review = '';
+        if (me.role === 'admin' && d.status === 'submitted') {
+          review = '<div class="mkt-actions" style="margin-top:8px">' +
+            '<input data-draft-note="' + d.id + '" placeholder="Note back to OnlyAClick" maxlength="2000" style="flex:1">' +
+            '<button type="button" class="mkt-btn" data-draft-status="' + d.id + ':approved">Approve</button>' +
+            '<button type="button" class="mkt-btn" data-draft-status="' + d.id + ':declined">Send back</button>' +
+            '</div>';
+        } else if (d.review_note) {
+          review = '<p class="mkt-muted">Joyce: ' + esc(d.review_note) + '</p>';
+        }
+        var canRemove = me.role === 'admin' || (d.created_by === me.id && d.status === 'submitted');
+        return '<li>' +
+          '<div class="mkt-actions" style="justify-content:space-between">' +
+          '<div><span class="mkt-status ' + esc(d.status) + '">' + esc(d.status) + '</span> ' +
+          '<strong>' + esc(d.page_label || d.page_path) + '</strong></div>' +
+          (canRemove ? '<button type="button" class="mkt-btn mkt-btn-danger" data-draft-del="' + d.id + '">Remove</button>' : '') +
+          '</div>' +
+          (d.sensitive ? '<p class="mkt-muted">Waits for Joyce before any public wording changes.</p>' : '') +
+          (d.caution ? '<p class="mkt-muted">' + esc(d.caution) + '</p>' : '') +
+          bits.join('') +
+          review +
+          '<div class="mkt-meta">' + esc(d.created_by_name || '') + ' · ' + esc(fmtDate(d.updated_at)) + '</div></li>';
+      }).join('');
+    }
+
+    document.getElementById('draftPage').addEventListener('change', function () {
+      var idea = document.getElementById('draftIdeaName');
+      if (this.value === 'idea') idea.classList.remove('hidden');
+      else idea.classList.add('hidden');
+      draftCautionFor(this.value);
+    });
+
+    document.getElementById('draftForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var status = document.getElementById('draftStatus');
+      try {
+        await api('/drafts', { method: 'POST', body: JSON.stringify({
+          page_path: fd.get('page_path'),
+          idea_name: fd.get('idea_name'),
+          search_title: fd.get('search_title'),
+          meta_description: fd.get('meta_description'),
+          image_alt: fd.get('image_alt'),
+          suggestion: fd.get('suggestion')
+        })});
+        status.innerHTML = '<p class="mkt-success">Draft sent. It stays here until Joyce approves it.</p>';
+        e.target.reset();
+        document.getElementById('draftIdeaName').classList.add('hidden');
+        var select = document.getElementById('draftPage');
+        draftCautionFor(select.value);
+        loadDrafts();
+      } catch (err) {
+        status.innerHTML = '<p class="mkt-error">' + esc(err.message) + '</p>';
+      }
+    });
+
+    document.getElementById('draftList').addEventListener('click', async function (e) {
+      var del = e.target.getAttribute('data-draft-del');
+      var st = e.target.getAttribute('data-draft-status');
+      try {
+        if (del) {
+          if (!confirm('Remove this draft?')) return;
+          await api('/drafts/' + del, { method: 'DELETE' });
+          loadDrafts();
+        }
+        if (st) {
+          var parts = st.split(':');
+          var noteEl = document.querySelector('[data-draft-note="' + parts[0] + '"]');
+          await api('/drafts/' + parts[0], { method: 'PUT', body: JSON.stringify({
+            status: parts[1],
+            review_note: noteEl ? noteEl.value : ''
+          })});
+          loadDrafts();
+        }
+      } catch (err) {
+        alert(err.message || 'Could not update the draft');
+      }
+    });
+
     async function boot() {
       try {
         var auth = await fetch('/api/auth/me', { credentials: 'include' }).then(function (r) { return r.json(); });
@@ -690,7 +847,7 @@
         }
         me = auth.user;
         document.getElementById('mktWelcome').textContent =
-          'Signed in as ' + me.username + ' (' + me.role + '). Track progress, share notes, and message here. Live website edits still go through email approval.';
+          'Signed in as ' + me.username + '. Drafts wait for Joyce before they go on the public site. This login cannot change the live pages.';
         document.getElementById('mktApp').classList.remove('hidden');
         if (me.role === 'admin') document.getElementById('navAdminLink').classList.remove('hidden');
         var portal = await api('/me');

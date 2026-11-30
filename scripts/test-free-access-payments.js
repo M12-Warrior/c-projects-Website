@@ -58,11 +58,11 @@ else fail('homepage missing seasoned view packet link');
 if (shopHtml.includes('freeAccess')) ok('shop.html reads freeAccess flag');
 else fail('shop.html missing freeAccess');
 
-if (indexHtml.includes('Tier 2 — FREE') && indexHtml.includes('Fleet — FREE')) ok('homepage packet tiers show FREE');
-else fail('homepage packet tiers should show FREE');
+if (indexHtml.includes('Tier 2 — $29') && indexHtml.includes('Fleet — $79') && indexHtml.includes('$149')) ok('homepage packet tiers show catalog prices');
+else fail('homepage packet tiers should show catalog prices');
 
-if (!indexHtml.includes('Get It — $') && !indexHtml.includes('$149') && !indexHtml.includes('$29') && !indexHtml.includes('$79') && !indexHtml.includes('$129')) ok('homepage packets section has no prices');
-else fail('homepage packets section still shows prices');
+if (indexHtml.includes('Tier 2 — FREE now') && indexHtml.includes('Checkout is paused')) ok('homepage still explains a paused checkout');
+else fail('homepage missing paused-checkout notice');
 
 if (indexHtml.includes("Packets.printGated('seasoned-driver')") && indexHtml.includes("Packets.downloadFleet('fleet-new-hire')")) ok('homepage free download/print CTAs');
 else fail('homepage missing free packet CTAs');

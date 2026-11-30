@@ -732,9 +732,8 @@ app.get('/marketing', requireMarketingPortal, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'marketing.html'));
 });
 
-app.get('/marketing/next-90-days', requireMarketingPortal, (req, res) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-  res.sendFile(path.join(__dirname, 'views', 'marketing-next-90-days.html'));
+app.get('/marketing/next-90-days', (req, res) => {
+  res.redirect(302, '/marketing');
 });
 
 app.get('/course', (req, res) => {

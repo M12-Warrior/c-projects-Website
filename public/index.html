@@ -846,7 +846,7 @@
         <span class="section-tag">Manifest — Training Packets</span>
         <h2>Driver Safety Packets</h2>
         <p>Professional training and print-ready packets for drivers and fleet safety departments — built from the same roadmap above.</p>
-        <p id="homePacketsNotice" style="font-size:0.88rem;color:var(--green);max-width:720px;margin:12px auto 0;text-align:center;line-height:1.55;font-weight:600"><strong>New Driver Packet is always free.</strong> Right now all digital training is free while checkout finishes setup. Wellness Journal stays free forever.</p>
+        <p id="homePacketsNotice" style="font-size:0.88rem;color:var(--text-2);max-width:720px;margin:12px auto 0;text-align:center;line-height:1.55;font-weight:600"><strong>New Driver Packet and Wellness Journal stay free.</strong> Seasoned packet $29. Fleet packets $79. The 90-day course is $149. Buy them in the <a href="/shop" style="color:var(--gold)">Shop</a>.</p>
       </div>
 
       <div class="packet-grid">
@@ -859,8 +859,8 @@
 
           <div class="packet-card nd-hub-card" style="--packet-accent: #818cf8;">
             <div class="packet-tier packet-tier-free">Tier 1 — FREE</div>
-            <h4>New Driver Packet &amp; 90-Day Course</h4>
-            <p>Your first 90 days — interactive checklist, printable packet, and the full onboarding course. One unified progress story: work the course and check off cab-ready items as you go.</p>
+            <h4>New Driver Packet</h4>
+            <p>Your first 90 days — interactive checklist and printable packet, free. The <a href="/course" style="color:var(--gold)">90-day course</a> is $149 and includes this packet. Work the lessons and check off cab-ready items as you go.</p>
             <ul class="packet-includes">
               <li>Interactive checklist + printable Tier 1 packet</li>
               <li>90-Day Course — 10 modules, 47 lessons, certificate</li>
@@ -888,7 +888,7 @@
 
           </div>
           <div class="packet-card" style="--packet-accent: #34d399;">
-            <div class="packet-tier packet-tier-free" id="homeTierSeasoned">Tier 2 — FREE now · $29</div>
+            <div class="packet-tier" id="homeTierSeasoned">Tier 2 — $29</div>
             <h4>Seasoned Driver Packet</h4>
             <p>For drivers with 2+ years — advanced fatigue science, long-term health strategies, regulatory self-audit tools, career sustainability planning, and mentorship guidance. 11 sections for the experienced professional.</p>
             <ul class="packet-includes">
@@ -923,7 +923,7 @@
           <div id="fleetYardHostHome" style="margin-bottom:20px;max-width:720px"></div>
 
           <div class="packet-card" style="--packet-accent: #fbbf24;">
-            <div class="packet-tier packet-tier-free" id="homeTierFleetNew">Fleet — FREE now · $79</div>
+            <div class="packet-tier" id="homeTierFleetNew">Fleet — $79</div>
             <h4>New Hire Orientation Packet</h4>
             <p>Complete onboarding package with federal/state compliance overview, detailed inspection checklists, accident procedures, fatigue management program, and wellness resources. Built to protect the driver, the company, and your insurance.</p>
             <ul class="packet-includes">
@@ -948,7 +948,7 @@
           </div>
 
           <div class="packet-card" style="--packet-accent: #f472b6;">
-            <div class="packet-tier packet-tier-free" id="homeTierFleetRef">Fleet — FREE now · $79</div>
+            <div class="packet-tier" id="homeTierFleetRef">Fleet — $79</div>
             <h4>Seasoned Driver Refresher Packet</h4>
             <p>Annual or semi-annual refresher for experienced drivers. Covers HOS updates, advanced fatigue management with self-assessment, health check-in, seasonal hazard calendar, regulatory self-audit, and mentorship opportunities. Documented refresher training improves CSA scores and insurance premiums.</p>
             <ul class="packet-includes">
@@ -1136,7 +1136,7 @@
           var fleetNew = document.getElementById('homeTierFleetNew');
           var fleetRef = document.getElementById('homeTierFleetRef');
           if (free) {
-            if (notice) notice.innerHTML = '<strong>New Driver Packet is always free.</strong> Right now all digital training is free while checkout finishes setup. Wellness Journal stays free forever.';
+            if (notice) notice.innerHTML = '<strong>New Driver Packet and Wellness Journal stay free.</strong> Checkout is paused, so the course and paid packets are open for now.';
             if (seasoned) seasoned.textContent = 'Tier 2 — FREE now · $29';
             if (fleetNew) fleetNew.textContent = 'Fleet — FREE now · $79';
             if (fleetRef) fleetRef.textContent = 'Fleet — FREE now · $79';
