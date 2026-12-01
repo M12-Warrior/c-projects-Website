@@ -1464,7 +1464,7 @@ try {
     `).run(officeName, officeNotes);
   }
 
-  const directionKey = 'onlyaclick-path-6';
+  const directionKey = 'onlyaclick-path-7';
   const directionRow = db.prepare(
     "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_direction'"
   ).get();
