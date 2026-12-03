@@ -2391,9 +2391,9 @@
             const c = cats[i];
             const slug = c.slug || c.id;
             try {
-              const thRes = await fetch('/api/forum/categories/' + slug + '/threads', { credentials: 'include' });
+              const thRes = await fetch('/api/forum/categories/' + encodeURIComponent(slug), { credentials: 'include' });
               const thData = await thRes.json();
-              const threads = thData.threads || thData || [];
+              const threads = thData.threads || [];
               threads.forEach(function(t) {
                 t._category = c.name || c.slug || slug;
                 allThreads.push(t);
@@ -2403,9 +2403,9 @@
           el.innerHTML = allThreads.map(function(t) {
             const cat = t._category || t.category_name || '—';
             return '<tr data-id="' + t.id + '">' +
-              '<td>' + escapeHtml(t.title) + '</td>' +
+              '<td><a href="/forum/thread/' + escapeHtml(t.slug || '') + '" target="_blank" rel="noopener">' + escapeHtml(t.title) + '</a></td>' +
               '<td>' + escapeHtml(cat) + '</td>' +
-              '<td>' + escapeHtml(t.author_username || t.author || '—') + '</td>' +
+              '<td>' + escapeHtml(t.username || t.author_username || t.author || '—') + '</td>' +
               '<td>' + (t.reply_count ?? t.replies ?? 0) + '</td>' +
               '<td>' + (t.pinned ? '✓' : '—') + '</td>' +
               '<td>' + (t.locked ? '✓' : '—') + '</td>' +
