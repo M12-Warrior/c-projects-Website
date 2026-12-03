@@ -1682,6 +1682,31 @@ body.has-checkout-banner .forum-col-head {
   font-size: 0.88rem;
 }
 .forum-msg-row .admin-actions { flex-wrap: wrap; }
+.forum-author-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--gold-light);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.forum-author-mail {
+  display: block;
+  margin-top: 4px;
+  color: var(--gold);
+  font-size: 0.82rem;
+  word-break: break-all;
+}
+.admin-table a,
+.profile-section a.forum-author-mail {
+  color: var(--gold);
+}
+tr.user-row-focus {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
 .reply-fold > summary {
   cursor: pointer;
   list-style: none;

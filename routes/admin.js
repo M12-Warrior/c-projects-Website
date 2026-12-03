@@ -610,7 +610,7 @@ router.get('/forum/replies', (req, res) => {
   if (ids.length) {
     const marks = ids.map(() => '?').join(', ');
     replies = db.prepare(`
-      SELECT r.id, r.thread_id, r.user_id, r.content, r.created_at, u.username
+      SELECT r.id, r.thread_id, r.user_id, r.content, r.created_at, u.username, u.email
       FROM forum_replies r
       LEFT JOIN users u ON u.id = r.user_id
       WHERE r.thread_id IN (${marks})
@@ -1195,13 +1195,16 @@ router.put('/fleets/:id', (req, res) => {
 // GET /api/admin/address-book — merged contacts (users + guest address_book)
 router.get('/address-book', (req, res) => {
   const rows = db.prepare(`
-    SELECT email, name, source, opt_out, created_at, updated_at FROM address_book
+    SELECT a.email AS email, a.name AS name, a.source AS source, a.opt_out AS opt_out,
+           a.created_at AS created_at, a.updated_at AS updated_at, u.id AS user_id
+    FROM address_book a
+    LEFT JOIN users u ON lower(u.email) = lower(a.email)
     UNION ALL
     SELECT u.email AS email, u.username AS name, 'user' AS source,
            COALESCE(u.opt_out_address_book, 0) AS opt_out,
-           u.created_at AS created_at, u.created_at AS updated_at
+           u.created_at AS created_at, u.created_at AS updated_at, u.id AS user_id
     FROM users u
-    WHERE NOT EXISTS (SELECT 1 FROM address_book a WHERE a.email = u.email)
+    WHERE NOT EXISTS (SELECT 1 FROM address_book a WHERE lower(a.email) = lower(u.email))
     ORDER BY updated_at DESC, created_at DESC
   `).all();
   res.json({ contacts: rows });

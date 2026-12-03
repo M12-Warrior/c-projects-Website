@@ -407,7 +407,7 @@
       <div id="tabForum" class="admin-tab-content hidden">
         <div class="admin-section" style="margin-bottom:28px">
           <h3>Recent replies — moderation</h3>
-          <p style="color:var(--text-2);font-size:0.9rem;margin-bottom:12px">Each conversation is one thread. Open it to read the messages in order. Reply posts in that thread, where the other person can read it. Private message goes only to that driver’s account. Edit and Bleep are for language.</p>
+          <p style="color:var(--text-2);font-size:0.9rem;margin-bottom:12px">Each conversation is one thread. Open it to read the messages in order. The name opens that person’s row on Users. The address under the name opens a new email. Reply posts in that thread. Private message goes only to that driver’s account.</p>
           <div class="forum-col-head" aria-hidden="true"><span>Thread</span><span>Author</span><span>Reply</span><span>Date</span><span>Actions</span></div>
           <div id="forumRepliesTable"></div>
         </div>
@@ -965,6 +965,33 @@
         }
       }
 
+      function mailLinkHtml(email) {
+        var value = String(email || '').trim();
+        if (!value) return '<span class="text-muted">No email on file</span>';
+        return '<a class="forum-author-mail" href="mailto:' + escapeHtml(value) + '">' + escapeHtml(value) + '</a>';
+      }
+
+      function openAuthorAccount(userId) {
+        if (!userId) return;
+        goToAdminTab('users');
+        var tries = 0;
+        function focusRow() {
+          var row = document.getElementById('user-row-' + userId);
+          if (row) {
+            document.querySelectorAll('tr.user-row-focus').forEach(function(other) {
+              other.classList.remove('user-row-focus');
+            });
+            row.classList.add('user-row-focus');
+            row.scrollIntoView({ block: 'center' });
+            return;
+          }
+          tries += 1;
+          if (tries < 25) setTimeout(focusRow, 150);
+          else showToast('That account is not on the Users list.', false);
+        }
+        setTimeout(focusRow, 50);
+      }
+
       const CB_MIC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>';
 
       function adminMicBadgeClasses(tier, micColor, micLit) {
@@ -1496,10 +1523,10 @@
             if (u.account_disabled) statusBits.push('<span style="color:var(--red,#f87171)">Login disabled</span>');
             if (u.warning_count > 0) statusBits.push('Warnings: ' + u.warning_count);
             if (!statusBits.length) statusBits.push('—');
-            return '<tr data-id="' + id + '">' +
+            return '<tr id="user-row-' + id + '" data-id="' + id + '">' +
               '<td>' + escapeHtml(u.username || u.email) + '</td>' +
               '<td>' + adminMicBadgeHtml(u) + '</td>' +
-              '<td>' + escapeHtml(u.email || '—') + '</td>' +
+              '<td>' + mailLinkHtml(u.email) + '</td>' +
               '<td><select class="form-input role-select" style="max-width:140px; padding:6px;"><option value="user"' + (role === 'user' ? ' selected' : '') + '>user</option><option value="marketer"' + (role === 'marketer' ? ' selected' : '') + '>marketer</option><option value="admin"' + (role === 'admin' ? ' selected' : '') + '>admin</option></select></td>' +
               '<td><select class="form-input category-select" style="max-width:120px; padding:6px;">' + catOpts + '</select></td>' +
               '<td style="font-size:0.82rem">' + statusBits.join('<br>') + '</td>' +
@@ -2301,9 +2328,12 @@
                 var count = (thread.replies || []).length;
                 var latest = count ? thread.replies[count - 1] : null;
                 var rows = (thread.replies || []).map(function(item) {
+                  var authorName = item.user_id
+                    ? '<button type="button" class="forum-author-link" data-user-id="' + item.user_id + '">' + escapeHtml(item.username || 'Account') + '</button>'
+                    : escapeHtml(item.username || '—');
                   return '<div class="forum-msg-row" data-reply-id="' + item.id + '">' +
                     '<div><a href="/forum/thread/' + escapeHtml(thread.slug || '') + '" target="_blank" rel="noopener">' + escapeHtml(thread.title || '—') + '</a></div>' +
-                    '<div>' + escapeHtml(item.username || '—') + '</div>' +
+                    '<div>' + authorName + mailLinkHtml(item.email) + '</div>' +
                     '<div style="white-space:pre-wrap">' + escapeHtml(item.content || '') + '</div>' +
                     '<div>' + formatDate(item.created_at) + '</div>' +
                     '<div><div class="admin-actions"><button type="button" class="admin-btn admin-btn-primary forum-reply-public">Reply</button><button type="button" class="admin-btn admin-btn-primary forum-reply-private">Private message</button><button type="button" class="admin-btn admin-btn-primary forum-reply-edit">Edit</button><button type="button" class="admin-btn admin-btn-primary forum-reply-bleep">Bleep</button><button type="button" class="admin-btn admin-btn-danger forum-reply-delete">Delete</button></div></div>' +
@@ -2317,6 +2347,11 @@
                   rows +
                 '</details>';
               }).join('');
+              repliesEl.querySelectorAll('.forum-author-link').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                  openAuthorAccount(btn.getAttribute('data-user-id'));
+                });
+              });
               conversations.forEach(function(thread) {
                 (thread.replies || []).forEach(function(item) {
                   var row = repliesEl.querySelector('.forum-msg-row[data-reply-id="' + item.id + '"]');
@@ -3811,8 +3846,15 @@
           const data = await res.json();
           const contacts = data.contacts || [];
           el.innerHTML = contacts.map(function(c) {
-            return '<tr><td>' + escapeHtml(c.email || '') + '</td><td>' + escapeHtml(c.name || '—') + '</td><td>' + escapeHtml(c.source || '—') + '</td><td>' + (c.opt_out ? 'Yes' : 'No') + '</td><td>' + formatDate(c.updated_at || c.created_at) + '</td></tr>';
+            var who = escapeHtml(c.name || '—');
+            if (c.user_id) who = '<button type="button" class="forum-author-link" data-user-id="' + c.user_id + '">' + who + '</button>';
+            return '<tr><td>' + mailLinkHtml(c.email) + '</td><td>' + who + '</td><td>' + escapeHtml(c.source || '—') + '</td><td>' + (c.opt_out ? 'Yes' : 'No') + '</td><td>' + formatDate(c.updated_at || c.created_at) + '</td></tr>';
           }).join('') || '<tr><td colspan="5">No contacts.</td></tr>';
+          el.querySelectorAll('.forum-author-link').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              openAuthorAccount(btn.getAttribute('data-user-id'));
+            });
+          });
         } catch (_) {
           el.innerHTML = '<tr><td colspan="5">Could not load.</td></tr>';
         }
@@ -3861,11 +3903,11 @@
             const catColor = isBooking ? 'var(--gold)' : 'var(--blue)';
             return '<div class="profile-section ' + readClass + '" data-id="' + m.id + '">' +
               '<div class="flex-between mb-16">' +
-                '<strong>' + escapeHtml(m.name || m.sender || '—') + '</strong>' +
+                '<strong>' + (m.email ? '<a class="forum-author-mail" href="mailto:' + escapeHtml(m.email) + '">' + escapeHtml(m.name || m.sender || m.email) + '</a>' : escapeHtml(m.name || m.sender || '—')) + '</strong>' +
                 '<span class="text-muted">' + formatDate(m.created_at || m.date) + '</span>' +
               '</div>' +
               '<p><span style="display:inline-block;font-size:0.75rem;font-weight:600;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.06);color:' + catColor + '">' + escapeHtml(catLabel) + '</span></p>' +
-              '<p><strong>Email:</strong> ' + escapeHtml(m.email || '—') + '</p>' +
+              '<p><strong>Email:</strong> ' + mailLinkHtml(m.email) + '</p>' +
               '<p><strong>Subject:</strong> ' + escapeHtml(m.subject || '—') + '</p>' +
               '<p style="white-space:pre-wrap">' + escapeHtml(m.message || m.body || '') + '</p>' +
               (m.reply_body ? '<p style="margin-top:12px"><strong>Your reply</strong> <span class="text-muted">' + formatDate(m.replied_at) + '</span><br><span style="white-space:pre-wrap">' + escapeHtml(m.reply_body) + '</span></p>' : '') +
