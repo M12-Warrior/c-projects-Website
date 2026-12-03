@@ -495,6 +495,70 @@ router.get('/users', (req, res) => {
   res.json({ users });
 });
 
+// GET /api/admin/users/:id/home — account, email, and what they have posted
+router.get('/users/:id/home', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: 'Invalid account' });
+  const user = db.prepare(`
+    SELECT id, username, email, role, bio, home_base, customer_category, created_at,
+      COALESCE(forum_banned, 0) AS forum_banned,
+      COALESCE(account_disabled, 0) AS account_disabled,
+      COALESCE(warning_count, 0) AS warning_count
+    FROM users WHERE id = ?
+  `).get(id);
+  if (!user) return res.status(404).json({ error: 'Account not found' });
+  const threads = db.prepare(`
+    SELECT t.id, t.title, t.slug, t.created_at, c.name AS category_name
+    FROM forum_threads t
+    LEFT JOIN forum_categories c ON c.id = t.category_id
+    WHERE t.user_id = ?
+    ORDER BY datetime(t.created_at) DESC
+    LIMIT 20
+  `).all(id);
+  const replies = db.prepare(`
+    SELECT r.id, r.content, r.created_at, t.title AS thread_title, t.slug AS thread_slug
+    FROM forum_replies r
+    LEFT JOIN forum_threads t ON t.id = r.thread_id
+    WHERE r.user_id = ?
+    ORDER BY datetime(r.created_at) DESC
+    LIMIT 30
+  `).all(id);
+  const comments = db.prepare(`
+    SELECT bc.id, bc.content, bc.created_at, bc.status, bp.title AS post_title
+    FROM blog_comments bc
+    LEFT JOIN blog_posts bp ON bp.id = bc.post_id
+    WHERE bc.user_id = ?
+    ORDER BY datetime(bc.created_at) DESC
+    LIMIT 10
+  `).all(id);
+  const messages = user.email ? db.prepare(`
+    SELECT id, subject, created_at
+    FROM contact_messages
+    WHERE lower(email) = lower(?)
+    ORDER BY datetime(created_at) DESC
+    LIMIT 10
+  `).all(user.email) : [];
+  res.json({
+    user: {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      bio: user.bio || '',
+      home_base: user.home_base || '',
+      customer_category: user.customer_category || '',
+      created_at: user.created_at,
+      forum_banned: !!user.forum_banned,
+      account_disabled: !!user.account_disabled,
+      warning_count: user.warning_count || 0
+    },
+    threads,
+    replies,
+    comments,
+    messages
+  });
+});
+
 // PUT /api/admin/users/:id
 router.put('/users/:id', (req, res) => {
   const id = parseInt(req.params.id, 10);
@@ -610,7 +674,7 @@ router.get('/forum/replies', (req, res) => {
   if (ids.length) {
     const marks = ids.map(() => '?').join(', ');
     replies = db.prepare(`
-      SELECT r.id, r.thread_id, r.user_id, r.content, r.created_at, u.username, u.email
+      SELECT r.id, r.thread_id, r.user_id, r.content, r.created_at, u.username, u.email, u.home_base
       FROM forum_replies r
       LEFT JOIN users u ON u.id = r.user_id
       WHERE r.thread_id IN (${marks})
