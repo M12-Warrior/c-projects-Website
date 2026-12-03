@@ -314,7 +314,8 @@ router.get('/stats', (req, res) => {
 
 const SNAPSHOT_COLUMNS = `
   id, saved_at, saved_by_user_id, saved_by_name, metrics_json,
-  search_clicks, search_impressions, business_profile_views, calls, notes
+  search_clicks, search_impressions, business_profile_views, calls,
+  ads_cost, ads_value, notes
 `;
 
 function snapshotId(value) {
@@ -411,6 +412,14 @@ router.post('/stat-snapshots', (req, res) => {
   }
   const notes = statSnapshots.cleanNotes(body.notes);
   if (notes.error) return res.status(400).json({ error: notes.error });
+  const ads = {};
+  for (const field of statSnapshots.ADS_FIELDS) {
+    const parsed = statSnapshots.parseOptionalMoney(body[field.key]);
+    if (parsed.error) {
+      return res.status(400).json({ error: field.label + ': ' + parsed.error });
+    }
+    ads[field.key] = parsed.value;
+  }
 
   let items;
   try {
@@ -426,8 +435,9 @@ router.post('/stat-snapshots', (req, res) => {
   const info = db.prepare(`
     INSERT INTO admin_stat_snapshots (
       saved_at, saved_by_user_id, saved_by_name, metrics_json,
-      search_clicks, search_impressions, business_profile_views, calls, notes
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      search_clicks, search_impressions, business_profile_views, calls,
+      ads_cost, ads_value, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     savedAt,
     req.session.user.id || null,
@@ -437,6 +447,8 @@ router.post('/stat-snapshots', (req, res) => {
     typed.search_impressions,
     typed.business_profile_views,
     typed.calls,
+    ads.ads_cost,
+    ads.ads_value,
     notes.value
   );
   const row = db.prepare(`

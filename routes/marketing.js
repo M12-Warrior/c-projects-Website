@@ -418,6 +418,16 @@ router.delete('/notes/:id', (req, res) => {
 });
 
 // Progress tracker
+router.get('/results', (req, res) => {
+  const partnerEffort = require('../lib/partnerEffort');
+  try {
+    res.json(partnerEffort.resultsForPortal(db));
+  } catch (err) {
+    console.error('[marketing results]', err && err.message ? err.message : err);
+    res.status(500).json({ error: 'Could not read the results.' });
+  }
+});
+
 router.get('/progress', (req, res) => {
   const user = portalUser(req);
   const rows = db.prepare(`

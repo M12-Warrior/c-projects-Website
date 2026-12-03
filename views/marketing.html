@@ -51,6 +51,7 @@
           <button type="button" class="mkt-tab active" data-tab="overview">Overview</button>
           <button type="button" class="mkt-tab" data-tab="drafts">Drafts</button>
           <button type="button" class="mkt-tab" data-tab="progress">Progress</button>
+          <button type="button" class="mkt-tab" data-tab="results">Results</button>
           <button type="button" class="mkt-tab" data-tab="siteinfo">Site info</button>
           <button type="button" class="mkt-tab" data-tab="shared">Shared notes</button>
           <button type="button" class="mkt-tab" data-tab="files">Files</button>
@@ -124,6 +125,21 @@
                   <div id="draftStatus"></div>
                 </form>
                 <ul class="mkt-list" id="draftList"></ul>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section class="mkt-panel" id="panel-results">
+          <div class="mkt-fold-stack">
+            <details class="mkt-card mkt-fold" open>
+              <summary class="mkt-fold-summary">
+                <span class="mkt-fold-title">Results since December 3, 2026</span>
+                <span class="mkt-fold-hint">Visits and requests. No sales dollars.</span>
+              </summary>
+              <div class="mkt-fold-body">
+                <p class="mkt-muted">This is the starting line for OnlyAClick. The change column is what happened after December 3, 2026. It shows visitors, page views, quote and appointment requests, other website messages, and free New Driver Packet downloads. It does not show sales dollars, customer names, emails, or Google Ads. Joyce keeps those on her own admin page.</p>
+                <div id="resultsBody"><p class="mkt-muted">Loading…</p></div>
               </div>
             </details>
           </div>
@@ -391,6 +407,7 @@
       });
       if (name === 'drafts') loadDrafts();
       if (name === 'progress') loadProgress();
+      if (name === 'results') loadResults();
       if (name === 'siteinfo') loadSiteInfo();
       if (name === 'shared') loadNotes('shared');
       if (name === 'files') loadFiles();
@@ -530,6 +547,29 @@
           (e.details ? '<p class="mkt-muted" style="white-space:pre-wrap;margin-top:6px">' + esc(e.details) + '</p>' : '') +
           '<div class="mkt-actions"><button type="button" class="mkt-btn mkt-btn-danger" data-cal-del="' + e.id + '">Delete</button></div></li>';
       }).join('');
+    }
+
+    async function loadResults() {
+      var el = document.getElementById('resultsBody');
+      if (!el) return;
+      try {
+        var data = await api('/results');
+        var rows = (data.items || []).map(function (item) {
+          var change = Number(item.change) || 0;
+          var changeText = change === 0 ? 'No change yet' : (change > 0 ? 'Up ' : 'Down ') + Math.abs(change).toLocaleString('en-US');
+          return '<tr><td>' + esc(item.label) + '</td><td>' + Number(item.start || 0).toLocaleString('en-US') + '</td><td>' + Number(item.now || 0).toLocaleString('en-US') + '</td><td>' + esc(changeText) + '</td></tr>';
+        }).join('');
+        var pages = (data.pages || []).map(function (page) {
+          return '<li>' + esc(page.path) + ' — ' + Number(page.views || 0).toLocaleString('en-US') + '</li>';
+        }).join('');
+        el.innerHTML = '<table class="mkt-table"><thead><tr><th>What we count</th><th>December 3</th><th>Now</th><th>Change</th></tr></thead><tbody>' +
+          (rows || '<tr><td colspan="4">No counts yet.</td></tr>') +
+          '</tbody></table>' +
+          '<h4 style="margin:18px 0 8px">Pages opened since the starting line</h4>' +
+          (pages ? '<ul class="mkt-list">' + pages + '</ul>' : '<p class="mkt-muted">No new public page views since the starting line.</p>');
+      } catch (err) {
+        el.innerHTML = '<p class="mkt-muted">' + esc(err.message || 'Could not load results.') + '</p>';
+      }
     }
 
     async function loadContacts() {

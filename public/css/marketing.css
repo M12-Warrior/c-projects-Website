@@ -264,6 +264,24 @@ body.marketing-portal-page .page-shell { background: transparent; }
   line-height: 1.5;
 }
 .mkt-cal-list li strong { color: var(--gold-light); }
+.mkt-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+}
+.mkt-table th,
+.mkt-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mkt-border);
+  font-size: 0.9rem;
+}
+.mkt-table th {
+  color: var(--gold-light);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .mkt-error {
   color: #f0a090;
   font-size: 0.88rem;

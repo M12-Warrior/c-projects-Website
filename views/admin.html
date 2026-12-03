@@ -190,7 +190,16 @@
                 <label class="form-label" for="snapshotCalls">Calls</label>
                 <input type="number" min="0" step="1" id="snapshotCalls" class="form-input" inputmode="numeric" autocomplete="off">
               </div>
+              <div class="form-group">
+                <label class="form-label" for="snapshotAdsCost">Google Ads spent</label>
+                <input type="number" min="0" step="0.01" id="snapshotAdsCost" class="form-input" inputmode="decimal" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="snapshotAdsValue">Value Google Ads reports</label>
+                <input type="number" min="0" step="0.01" id="snapshotAdsValue" class="form-input" inputmode="decimal" autocomplete="off">
+              </div>
             </div>
+            <p style="color:var(--text-2);font-size:0.88rem;line-height:1.55;margin:0 0 12px;max-width:720px">The two Ads boxes are what Google Ads shows you for money spent and the value it reports. OnlyAClick does not see these. Leave them blank until you copy the numbers from your Ads page.</p>
             <div class="form-group" style="max-width:720px;">
               <label class="form-label" for="snapshotNotes">Notes</label>
               <textarea id="snapshotNotes" class="form-input" rows="3" maxlength="4000" placeholder="What changed, or what you noticed. Optional."></textarea>
@@ -4182,6 +4191,16 @@
               : Number(pair[1]).toLocaleString('en-US');
             return { label: pair[0], value: value };
           });
+          var adsRows = [
+            ['Google Ads spent', snap.ads_cost],
+            ['Value Google Ads reports', snap.ads_value]
+          ].map(function (pair) {
+            var value = (pair[1] === null || pair[1] === undefined)
+              ? 'Left blank'
+              : '$' + Number(pair[1]).toFixed(2);
+            return { label: pair[0], value: value };
+          });
+          googleRows = googleRows.concat(adsRows);
           var notes = snap.notes
             ? '<p style="margin:12px 0 0;white-space:pre-wrap;color:var(--text-2);font-size:0.9rem;"><strong>Notes.</strong> ' + escapeHtml(snap.notes) + '</p>'
             : '<p class="text-muted" style="margin:12px 0 0;font-size:0.85rem;">No notes.</p>';
@@ -4304,6 +4323,8 @@
               search_impressions: field('snapshotSearchImpressions'),
               business_profile_views: field('snapshotProfileViews'),
               calls: field('snapshotCalls'),
+              ads_cost: field('snapshotAdsCost'),
+              ads_value: field('snapshotAdsValue'),
               notes: notesEl ? notesEl.value : ''
             })
           });

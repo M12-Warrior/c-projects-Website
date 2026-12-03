@@ -1633,5 +1633,13 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_admin_stat_snapshots_saved_at ON admin_stat_snapshots(saved_at, id);
 `);
+try { db.exec('ALTER TABLE admin_stat_snapshots ADD COLUMN ads_cost REAL'); } catch (_) {}
+try { db.exec('ALTER TABLE admin_stat_snapshots ADD COLUMN ads_value REAL'); } catch (_) {}
+
+try {
+  require('../lib/partnerEffort').ensureBaseline(db);
+} catch (effortErr) {
+  console.error('[partner effort] baseline was not saved:', effortErr && effortErr.message ? effortErr.message : effortErr);
+}
 
 module.exports = db;
