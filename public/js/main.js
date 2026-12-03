@@ -369,6 +369,89 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // A short bar so a guest can move between pages and messages without opening the menu.
+  (function () {
+    if (!navbar || document.getElementById('pageTrail')) return;
+    var path = window.location.pathname || '/';
+    if (path.indexOf('/marketing') === 0) return;
+
+    function safePath(href) {
+      var value = String(href || '');
+      if (value.charAt(0) !== '/' || value.indexOf('//') === 0) return '';
+      if (/[\s<>"']/.test(value)) return '';
+      return value;
+    }
+
+    function labelFor(href) {
+      var p = String(href || '').split('?')[0];
+      if (p === '/' || p === '') return 'Home';
+      if (p.indexOf('/admin') === 0) return 'Admin';
+      if (p.indexOf('/forum/thread/') === 0 || p.indexOf('/social-butterflies/community/thread/') === 0) return 'the message';
+      if (p.indexOf('/forum/category/') === 0) return 'the room';
+      if (p === '/forum' || p.indexOf('/social-butterflies/community') === 0) return 'the forum';
+      if (p.indexOf('/blog/') === 0 || p.indexOf('/social-butterflies/blog/') === 0) return 'the article';
+      if (p === '/blog') return 'the blog';
+      if (p.indexOf('/episodes') === 0) return 'episodes';
+      if (p.indexOf('/shop') === 0) return 'the shop';
+      if (p === '/contact') return 'contact';
+      if (p.indexOf('/course') === 0) return 'the lessons';
+      if (p.indexOf('/packets') === 0) return 'the packet';
+      if (p.indexOf('/services') === 0) return 'services';
+      if (p.indexOf('/about') === 0) return 'about';
+      if (p.indexOf('/account') === 0 || p.indexOf('/profile') === 0) return 'your account';
+      return 'the last page';
+    }
+
+    function parentPath(p) {
+      if (p.indexOf('/forum/thread/') === 0 || p.indexOf('/forum/category/') === 0 || p.indexOf('/forum/') === 0) return '/forum';
+      if (p.indexOf('/social-butterflies/community/') === 0) return '/social-butterflies/community';
+      if (p.indexOf('/social-butterflies/blog/') === 0) return '/social-butterflies/blog';
+      if (p.indexOf('/blog/') === 0) return '/blog';
+      if (p.indexOf('/shop/') === 0) return '/shop';
+      if (p.indexOf('/packets/') === 0) return '/packets/new-driver';
+      if (p !== '/' && p.indexOf('/admin') !== 0) return '/';
+      return '';
+    }
+
+    var here = path + window.location.search;
+    var last = null;
+    try { last = JSON.parse(sessionStorage.getItem('m12-last-place') || 'null'); } catch (_) {}
+    var backHref = '';
+    if (last && safePath(last.href) && safePath(last.href) !== here) backHref = safePath(last.href);
+    if (!backHref) backHref = parentPath(path);
+
+    var places = [
+      { href: '/', label: 'Home' },
+      { href: '/course', label: 'Lessons' },
+      { href: '/packets/new-driver', label: 'Free packet' },
+      { href: '/forum', label: 'Forum' },
+      { href: '/episodes', label: 'Episodes' },
+      { href: '/shop', label: 'Shop' },
+      { href: '/contact', label: 'Contact' }
+    ];
+    var links = places.map(function (place) {
+      var on = place.href === '/' ? path === '/' : path.indexOf(place.href) === 0;
+      return '<a href="' + place.href + '"' + (on ? ' class="is-here" aria-current="page"' : '') + '>' + place.label + '</a>';
+    }).join('');
+    var back = backHref
+      ? '<a class="page-trail-back" href="' + backHref + '">Back to ' + labelFor(backHref) + '</a>'
+      : '';
+    var bar = document.createElement('nav');
+    bar.id = 'pageTrail';
+    bar.className = 'page-trail';
+    bar.setAttribute('aria-label', 'Move around the site');
+    bar.innerHTML = back + links;
+    document.body.appendChild(bar);
+    var spacer = document.createElement('div');
+    spacer.className = 'page-trail-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(spacer);
+    document.body.classList.add('has-page-trail');
+    try {
+      sessionStorage.setItem('m12-last-place', JSON.stringify({ href: here }));
+    } catch (_) {}
+  })();
+
   // Global Search link (nav plan): one consistent link when main.js runs
   if (navLinks && !document.getElementById('navSearchLink')) {
     const li = document.createElement('li');

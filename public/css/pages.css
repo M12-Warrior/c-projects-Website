@@ -1728,6 +1728,9 @@ body.has-checkout-banner .forum-col-head {
   bottom: 16px;
   z-index: 61;
 }
+body.has-page-trail .author-home-toggle {
+  bottom: 76px;
+}
 .forum-msg-row.user-row-focus {
   outline: 2px solid var(--gold);
   outline-offset: -2px;
