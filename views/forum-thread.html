@@ -66,7 +66,7 @@
       </article>
 
       <div id="repliesSection" class="mt-32">
-        <h2 class="page-title" style="font-size: 1.25rem; margin-bottom: 20px;">Replies</h2>
+        <h2 class="page-title" style="font-size: 1.25rem; margin-bottom: 20px;">Conversation</h2>
         <div id="repliesList">
           <!-- Populated by JS -->
         </div>
@@ -141,19 +141,28 @@
         try { return localStorage.getItem('cb_mic_incognito') === '1'; } catch (_) { return false; }
       }
 
+      function replyBodyHtml(content) {
+        return (content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+      }
+
       function renderReplies(replies) {
         const list = document.getElementById('repliesList');
-        list.innerHTML = (replies || []).map(function(r) {
+        const later = (replies || []).slice(1);
+        list.innerHTML = later.map(function(r) {
           const tier = r.subscriber_tier || 0;
           const isMe = currentUserId != null && r.user_id != null && String(r.user_id) === String(currentUserId);
-          return '<div class="reply-card">' +
-            '<div class="reply-header">' +
-              authorHtml(r.author?.username || r.username, r.home_base || r.author?.home_base, tier, r.user_id, isMe, r.mic_color, r.mic_lit) +
-              '<span class="reply-date">' + formatDate(r.created_at || r.createdAt) + '</span>' +
-            '</div>' +
-            '<div class="reply-body">' + (r.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</div>' +
-          '</div>';
-        }).join('') || '<p class="text-muted">No replies yet.</p>';
+          const preview = String(r.content || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+          return '<details class="reply-card reply-fold">' +
+            '<summary>' +
+              '<div class="reply-header">' +
+                authorHtml(r.author?.username || r.username, r.home_base || r.author?.home_base, tier, r.user_id, isMe, r.mic_color, r.mic_lit) +
+                '<span class="reply-date">' + formatDate(r.created_at || r.createdAt) + '</span>' +
+              '</div>' +
+              '<span class="reply-preview">' + preview.replace(/</g, '&lt;').replace(/>/g, '&gt;') + (String(r.content || '').length > 90 ? '…' : '') + '</span>' +
+            '</summary>' +
+            '<div class="reply-body">' + replyBodyHtml(r.content) + '</div>' +
+          '</details>';
+        }).join('') || '<p class="text-muted">No later replies yet. A reply stays in this same thread.</p>';
       }
 
       async function loadThread() {

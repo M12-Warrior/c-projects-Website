@@ -110,13 +110,17 @@
       function renderReplies(replies) {
         var list = document.getElementById('repliesList');
         list.innerHTML = (replies || []).map(function(r) {
-          return '<div class="reply-card sb-reply-card">' +
-            '<div class="reply-header">' +
-              '<span class="reply-author">' + esc(r.username || 'Anonymous') + '</span>' +
-              '<span class="reply-date">' + formatDate(r.created_at) + '</span>' +
-            '</div>' +
+          var preview = String(r.content || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+          return '<details class="reply-card sb-reply-card reply-fold">' +
+            '<summary>' +
+              '<div class="reply-header">' +
+                '<span class="reply-author">' + esc(r.username || 'Anonymous') + '</span>' +
+                '<span class="reply-date">' + formatDate(r.created_at) + '</span>' +
+              '</div>' +
+              '<span class="reply-preview">' + esc(preview) + (String(r.content || '').length > 90 ? '…' : '') + '</span>' +
+            '</summary>' +
             '<div class="reply-body">' + esc(r.content) + '</div>' +
-          '</div>';
+          '</details>';
         }).join('') || '<p class="sb-muted">No replies yet — be the first to respond.</p>';
       }
 

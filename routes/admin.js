@@ -595,19 +595,44 @@ router.put('/users/:id/moderation', (req, res) => {
 
 // GET /api/admin/forum/replies — recent replies for moderation
 router.get('/forum/replies', (req, res) => {
-  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
-  const rows = db.prepare(`
-    SELECT r.id, r.thread_id, r.user_id, r.content, r.created_at,
-      u.username, t.title AS thread_title, t.slug AS thread_slug,
-      c.name AS category_name
-    FROM forum_replies r
-    LEFT JOIN users u ON u.id = r.user_id
-    LEFT JOIN forum_threads t ON t.id = r.thread_id
-    LEFT JOIN forum_categories c ON c.id = t.category_id
-    ORDER BY r.created_at DESC
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 40));
+  const threads = db.prepare(`
+    SELECT t.id, t.title, t.slug, t.created_at, t.updated_at,
+      u.username AS author_name,
+      (SELECT COUNT(*) FROM forum_replies r WHERE r.thread_id = t.id) AS reply_count
+    FROM forum_threads t
+    LEFT JOIN users u ON u.id = t.user_id
+    ORDER BY datetime(t.updated_at) DESC, t.id DESC
     LIMIT ?
   `).all(limit);
-  res.json({ replies: rows });
+  const ids = threads.map((thread) => thread.id);
+  let replies = [];
+  if (ids.length) {
+    const marks = ids.map(() => '?').join(', ');
+    replies = db.prepare(`
+      SELECT r.id, r.thread_id, r.user_id, r.content, r.created_at, u.username
+      FROM forum_replies r
+      LEFT JOIN users u ON u.id = r.user_id
+      WHERE r.thread_id IN (${marks})
+      ORDER BY datetime(r.created_at) ASC, r.id ASC
+    `).all(...ids);
+  }
+  const byThread = {};
+  replies.forEach((reply) => {
+    if (!byThread[reply.thread_id]) byThread[reply.thread_id] = [];
+    byThread[reply.thread_id].push(reply);
+  });
+  const conversations = threads.map((thread) => ({
+    id: thread.id,
+    title: thread.title,
+    slug: thread.slug,
+    author_name: thread.author_name,
+    created_at: thread.created_at,
+    updated_at: thread.updated_at,
+    reply_count: thread.reply_count,
+    replies: byThread[thread.id] || []
+  }));
+  res.json({ conversations, replies });
 });
 
 function sendSiteEmail(opts) {
