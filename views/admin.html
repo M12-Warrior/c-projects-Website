@@ -226,7 +226,7 @@
 
       <div id="tabUsers" class="admin-tab-content hidden">
         <p style="color:var(--text-2);font-size:0.9rem;margin-bottom:12px">Warn drivers for inappropriate language or bullying, block forum access, or disable login. Delete removes the account after confirmation.</p>
-        <table class="admin-table">
+        <table class="admin-table admin-table-sticky">
           <thead><tr><th>Handle</th><th>Mic</th><th>Email</th><th>Role</th><th>Category</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
           <tbody id="usersTable"></tbody>
         </table>
@@ -398,7 +398,7 @@
       <div id="tabForum" class="admin-tab-content hidden">
         <div class="admin-section" style="margin-bottom:28px">
           <h3>Recent replies — moderation</h3>
-          <p style="color:var(--text-2);font-size:0.9rem;margin-bottom:12px">Edit to bleep foul language, delete posts, or warn drivers from the Users tab. Profanity is masked on the public forum; you see raw text here.</p>
+          <p style="color:var(--text-2);font-size:0.9rem;margin-bottom:12px">Reply posts on the forum where everyone in that thread can read it. Private message goes only to that driver’s account. Edit and Bleep are for language. Profanity is masked on the public forum; you see the full text here.</p>
           <table class="admin-table">
             <thead><tr><th>Thread</th><th>Author</th><th>Reply</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="forumRepliesTable"></tbody>
@@ -2288,37 +2288,33 @@
             const repData = await repRes.json();
             const replies = repData.replies || [];
             repliesEl.innerHTML = replies.map(function(r) {
-              var snippet = escapeHtml((r.content || '').slice(0, 160));
-              if ((r.content || '').length > 160) snippet += '…';
               return '<tr data-reply-id="' + r.id + '" data-user-id="' + (r.user_id || '') + '">' +
                 '<td><a href="/forum/thread/' + escapeHtml(r.thread_slug || '') + '" target="_blank" rel="noopener">' + escapeHtml(r.thread_title || '—') + '</a></td>' +
                 '<td>' + escapeHtml(r.username || '—') + '</td>' +
-                '<td style="max-width:280px">' + snippet + '</td>' +
+                '<td style="max-width:360px;white-space:pre-wrap">' + escapeHtml(r.content || '') + '</td>' +
                 '<td>' + formatDate(r.created_at) + '</td>' +
-                '<td><div class="admin-actions"><button type="button" class="admin-btn admin-btn-primary forum-reply-edit">Edit</button><button type="button" class="admin-btn admin-btn-primary forum-reply-bleep">Bleep</button><button type="button" class="admin-btn admin-btn-danger forum-reply-delete">Delete</button></div></td>' +
+                '<td><div class="admin-actions"><button type="button" class="admin-btn admin-btn-primary forum-reply-public">Reply</button><button type="button" class="admin-btn admin-btn-primary forum-reply-private">Private message</button><button type="button" class="admin-btn admin-btn-primary forum-reply-edit">Edit</button><button type="button" class="admin-btn admin-btn-primary forum-reply-bleep">Bleep</button><button type="button" class="admin-btn admin-btn-danger forum-reply-delete">Delete</button></div></td>' +
               '</tr>';
             }).join('') || '<tr><td colspan="5">No replies yet</td></tr>';
-            repliesEl.querySelectorAll('.forum-reply-delete').forEach(function(btn) {
-              btn.addEventListener('click', async function() {
+            replies.forEach(function(item) {
+              var row = repliesEl.querySelector('tr[data-reply-id="' + item.id + '"]');
+              if (!row) return;
+              var deleteBtn = row.querySelector('.forum-reply-delete');
+              var editBtn = row.querySelector('.forum-reply-edit');
+              var bleepBtn = row.querySelector('.forum-reply-bleep');
+              deleteBtn.addEventListener('click', async function() {
                 if (!confirmAction('Delete this reply?')) return;
-                var row = btn.closest('tr');
-                var id = row.getAttribute('data-reply-id');
                 try {
-                  var r = await fetch('/api/forum/replies/' + id, { method: 'DELETE', credentials: 'include' });
+                  var r = await fetch('/api/forum/replies/' + item.id, { method: 'DELETE', credentials: 'include' });
                   if (r.ok) { row.remove(); showToast('Reply deleted.', true); }
                   else showToast('Failed.', false);
                 } catch (_) { showToast('Failed.', false); }
               });
-            });
-            repliesEl.querySelectorAll('.forum-reply-edit').forEach(function(btn) {
-              btn.addEventListener('click', async function() {
-                var row = btn.closest('tr');
-                var id = row.getAttribute('data-reply-id');
-                var current = row.cells[2].textContent.replace(/…$/, '');
-                var updated = prompt('Edit reply content:', current);
+              editBtn.addEventListener('click', async function() {
+                var updated = prompt('Edit reply content:', item.content || '');
                 if (updated == null) return;
                 try {
-                  var r = await fetch('/api/forum/replies/' + id, {
+                  var r = await fetch('/api/forum/replies/' + item.id, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
@@ -2328,18 +2324,13 @@
                   else showToast('Failed.', false);
                 } catch (_) { showToast('Failed.', false); }
               });
-            });
-            repliesEl.querySelectorAll('.forum-reply-bleep').forEach(function(btn) {
-              btn.addEventListener('click', async function() {
-                var row = btn.closest('tr');
-                var id = row.getAttribute('data-reply-id');
-                var current = row.cells[2].textContent.replace(/…$/, '');
-                var bleeped = current.replace(/\b\w{4,}\b/gi, function(w) {
+              bleepBtn.addEventListener('click', async function() {
+                var bleeped = String(item.content || '').replace(/\b\w{4,}\b/gi, function(w) {
                   if (/^(the|and|for|you|that|with|this|from|have|are|was|not|but|can|all|your|our)$/i.test(w)) return w;
                   return '*'.repeat(w.length);
                 });
                 try {
-                  var r = await fetch('/api/forum/replies/' + id, {
+                  var r = await fetch('/api/forum/replies/' + item.id, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
@@ -2349,6 +2340,43 @@
                   else showToast('Failed.', false);
                 } catch (_) { showToast('Failed.', false); }
               });
+              function openComposer(mode) {
+                var existing = row.nextElementSibling;
+                if (existing && existing.classList.contains('forum-composer-row')) existing.remove();
+                var composer = document.createElement('tr');
+                composer.className = 'forum-composer-row';
+                var label = mode === 'private'
+                  ? 'Private message. Only ' + (item.username || 'this driver') + ' sees it on their account page. It is not posted on the forum.'
+                  : 'Forum reply. Everyone in this thread can read it.';
+                composer.innerHTML = '<td colspan="5"><p style="color:var(--text-2);font-size:0.88rem;margin-bottom:8px">' + escapeHtml(label) + '</p><textarea class="form-input" rows="4" maxlength="4000"></textarea><div class="admin-actions mt-16"><button type="button" class="admin-btn admin-btn-primary">Send</button></div></td>';
+                row.after(composer);
+                composer.querySelector('button').addEventListener('click', async function() {
+                  var text = composer.querySelector('textarea').value.trim();
+                  if (!text) { showToast('Write a message first.', false); return; }
+                  var path = mode === 'private'
+                    ? '/api/admin/forum/replies/' + item.id + '/private'
+                    : '/api/admin/forum/replies/' + item.id + '/answer';
+                  try {
+                    var r = await fetch(path, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({ content: text })
+                    });
+                    var data = await r.json().catch(function() { return {}; });
+                    if (!r.ok) { showToast(data.error || 'Failed.', false); return; }
+                    if (mode === 'private') {
+                      showToast(data.emailed ? 'Private message saved and emailed.' : 'Private message saved on their account.', true);
+                    } else {
+                      showToast('Reply posted on the forum.', true);
+                      loadForum();
+                    }
+                    composer.remove();
+                  } catch (_) { showToast('Failed.', false); }
+                });
+              }
+              row.querySelector('.forum-reply-public').addEventListener('click', function() { openComposer('public'); });
+              row.querySelector('.forum-reply-private').addEventListener('click', function() { openComposer('private'); });
             });
           } catch (_) {
             if (repliesEl) repliesEl.innerHTML = '<tr><td colspan="5">Could not load replies.</td></tr>';
@@ -3813,14 +3841,44 @@
               '<p><span style="display:inline-block;font-size:0.75rem;font-weight:600;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.06);color:' + catColor + '">' + escapeHtml(catLabel) + '</span></p>' +
               '<p><strong>Email:</strong> ' + escapeHtml(m.email || '—') + '</p>' +
               '<p><strong>Subject:</strong> ' + escapeHtml(m.subject || '—') + '</p>' +
-              '<p>' + escapeHtml((m.message || m.body || '').slice(0, 500)) + ((m.message || m.body || '').length > 500 ? '…' : '') + '</p>' +
+              '<p style="white-space:pre-wrap">' + escapeHtml(m.message || m.body || '') + '</p>' +
+              (m.reply_body ? '<p style="margin-top:12px"><strong>Your reply</strong> <span class="text-muted">' + formatDate(m.replied_at) + '</span><br><span style="white-space:pre-wrap">' + escapeHtml(m.reply_body) + '</span></p>' : '') +
               '<div class="admin-actions mt-16">' +
+                '<button type="button" class="admin-btn admin-btn-primary msg-reply">Reply</button>' +
                 (!m.read ? '<button type="button" class="admin-btn admin-btn-primary msg-mark-read">Mark Read</button>' : '') +
                 '<button type="button" class="admin-btn admin-btn-danger msg-delete">Delete</button>' +
               '</div>' +
+              '<div class="msg-reply-box hidden" style="margin-top:12px"><textarea class="form-input" rows="4" maxlength="4000" placeholder="Your reply"></textarea><div class="admin-actions mt-16"><button type="button" class="admin-btn admin-btn-primary msg-reply-send">Send reply</button></div></div>' +
             '</div>';
           }).join('') || '<p class="text-muted">No messages.</p>';
 
+          el.querySelectorAll('.msg-reply').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var card = btn.closest('.profile-section');
+              var box = card.querySelector('.msg-reply-box');
+              if (box) box.classList.toggle('hidden');
+            });
+          });
+          el.querySelectorAll('.msg-reply-send').forEach(function(btn) {
+            btn.addEventListener('click', async function() {
+              var card = btn.closest('.profile-section');
+              var id = card.getAttribute('data-id');
+              var text = card.querySelector('textarea').value.trim();
+              if (!text) { showToast('Write a reply first.', false); return; }
+              try {
+                var r = await fetch('/api/admin/messages/' + id + '/reply', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
+                  body: JSON.stringify({ content: text })
+                });
+                var data = await r.json().catch(function() { return {}; });
+                if (!r.ok) { showToast(data.error || 'Failed.', false); return; }
+                showToast(data.emailed ? 'Reply emailed.' : 'Reply saved. Email is not set up, so send it from your own mail if they need it today.', true);
+                loadMessages();
+              } catch (_) { showToast('Failed.', false); }
+            });
+          });
           el.querySelectorAll('.msg-mark-read').forEach(function(btn) {
             btn.addEventListener('click', async function() {
               const card = btn.closest('.profile-section');

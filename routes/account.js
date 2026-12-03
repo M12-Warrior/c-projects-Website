@@ -226,6 +226,15 @@ router.get('/summary', requireSession, (req, res) => {
     mic_colors: micBadge.MIC_COLORS
   };
 
+  const notes = db.prepare(`
+    SELECT id, body, read, created_at
+    FROM private_messages
+    WHERE to_user_id = ?
+    ORDER BY created_at DESC
+    LIMIT 20
+  `).all(userId);
+  db.prepare('UPDATE private_messages SET read = 1 WHERE to_user_id = ? AND read = 0').run(userId);
+
   res.json({
     user: {
       id: user.id,
@@ -250,7 +259,8 @@ router.get('/summary', requireSession, (req, res) => {
       : null,
     journal_entry_count: journalCount,
     digital_access: digitalAccess,
-    access
+    access,
+    private_notes: notes
   });
 });
 

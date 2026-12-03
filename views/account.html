@@ -103,6 +103,12 @@
             </div>
           </section>
 
+          <section class="profile-section reveal hidden" id="joyceNotesSection" style="margin-top:16px">
+            <h3>A note from Joyce</h3>
+            <p class="text-muted" style="font-size:0.88rem;margin-bottom:12px">Only you can see this. It is not posted on the forum.</p>
+            <div id="joyceNotesList"></div>
+          </section>
+
           <section class="profile-section reveal" style="margin-top:16px">
             <h3>Quick links</h3>
             <p style="font-size:0.92rem;color:var(--text-2);line-height:1.6;margin-bottom:12px;">
@@ -671,6 +677,18 @@
         renderMicHero(summary);
         renderMic(summary);
         renderAccess(summary);
+        var notes = summary.private_notes || [];
+        var notesSection = document.getElementById('joyceNotesSection');
+        var notesList = document.getElementById('joyceNotesList');
+        if (notesSection && notesList && notes.length) {
+          notesList.innerHTML = notes.map(function(n) {
+            return '<div class="account-cb-card" style="margin-top:10px">' +
+              '<p style="white-space:pre-wrap;line-height:1.55">' + escapeHtml(n.body || '') + '</p>' +
+              '<p class="text-muted" style="font-size:0.8rem;margin-top:8px">' + formatDate(n.created_at) + '</p>' +
+            '</div>';
+          }).join('');
+          notesSection.classList.remove('hidden');
+        }
 
         loadOrders();
 

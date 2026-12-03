@@ -272,6 +272,23 @@ try {
 try {
   db.exec("ALTER TABLE contact_messages ADD COLUMN category TEXT DEFAULT 'general'");
 } catch (_) {}
+try {
+  db.exec('ALTER TABLE contact_messages ADD COLUMN reply_body TEXT');
+} catch (_) {}
+try {
+  db.exec('ALTER TABLE contact_messages ADD COLUMN replied_at DATETIME');
+} catch (_) {}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS private_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    to_user_id INTEGER NOT NULL,
+    from_user_id INTEGER,
+    body TEXT NOT NULL,
+    read INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_private_messages_to ON private_messages(to_user_id, created_at);
+`);
 // Subscriber journal: personal notes and progress for wellness journal subscribers
 db.exec(`
   CREATE TABLE IF NOT EXISTS subscriber_journal_entries (
@@ -1464,7 +1481,7 @@ try {
     `).run(officeName, officeNotes);
   }
 
-  const directionKey = 'onlyaclick-path-10';
+  const directionKey = 'onlyaclick-path-12';
   const directionRow = db.prepare(
     "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_direction'"
   ).get();

@@ -804,6 +804,19 @@ function resolveDraftTarget(body) {
       caution: known.caution || ''
     };
   }
+  const familyBlog = choice.match(/^\/social-butterflies\/blog\/([a-z0-9-]+)$/);
+  if (familyBlog) {
+    const row = db.prepare('SELECT slug, audience FROM blog_posts WHERE slug = ?').get(familyBlog[1]);
+    if (!row || String(row.audience || '') !== 'family') {
+      return { error: 'That family article is not on the site.' };
+    }
+    return {
+      page_path: choice,
+      page_label: 'Social Butterflies: ' + row.slug,
+      sensitive: 0,
+      caution: 'Family-support wording. Joyce approves before it is published.'
+    };
+  }
   const blog = choice.match(/^\/blog\/([a-z0-9-]+)$/);
   if (blog) {
     const row = db.prepare('SELECT slug, audience FROM blog_posts WHERE slug = ?').get(blog[1]);

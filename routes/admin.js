@@ -598,6 +598,81 @@ router.get('/forum/replies', (req, res) => {
   res.json({ replies: rows });
 });
 
+function sendSiteEmail(opts) {
+  const to = String(opts.to || '').trim();
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass || !to) return Promise.resolve(false);
+  try {
+    const nodemailer = require('nodemailer');
+    const port = parseInt(process.env.SMTP_PORT, 10) || 587;
+    const from = process.env.FROM_EMAIL || process.env.SMTP_USER;
+    const transport = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+    return new Promise((resolve) => {
+      transport.sendMail({
+        from,
+        to,
+        replyTo: opts.replyTo || from,
+        subject: opts.subject,
+        text: opts.text
+      }, (err) => {
+        if (err) console.error('[admin reply email]', err.message || err);
+        resolve(!err);
+      });
+    });
+  } catch (err) {
+    console.error('[admin reply email]', err && err.message ? err.message : err);
+    return Promise.resolve(false);
+  }
+}
+
+// POST /api/admin/forum/replies/:id/answer — public reply in that thread
+router.post('/forum/replies/:id/answer', async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const content = String((req.body && req.body.content) || '').trim();
+  if (isNaN(id)) return res.status(400).json({ error: 'Invalid reply' });
+  if (!content) return res.status(400).json({ error: 'Write a reply first.' });
+  if (content.length > 4000) return res.status(400).json({ error: 'Keep the reply under 4,000 characters.' });
+  const source = db.prepare(`
+    SELECT r.id, t.id AS thread_id, t.locked
+    FROM forum_replies r
+    JOIN forum_threads t ON t.id = r.thread_id
+    WHERE r.id = ?
+  `).get(id);
+  if (!source) return res.status(404).json({ error: 'Reply not found' });
+  const result = db.prepare(`
+    INSERT INTO forum_replies (thread_id, user_id, content) VALUES (?, ?, ?)
+  `).run(source.thread_id, req.session.user.id, content);
+  db.prepare('UPDATE forum_threads SET updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(source.thread_id);
+  res.status(201).json({ success: true, id: result.lastInsertRowid });
+});
+
+// POST /api/admin/forum/replies/:id/private — note only that driver can see
+router.post('/forum/replies/:id/private', async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const content = String((req.body && req.body.content) || '').trim();
+  if (isNaN(id)) return res.status(400).json({ error: 'Invalid reply' });
+  if (!content) return res.status(400).json({ error: 'Write a message first.' });
+  if (content.length > 4000) return res.status(400).json({ error: 'Keep the message under 4,000 characters.' });
+  const source = db.prepare(`
+    SELECT r.user_id, u.email, u.username
+    FROM forum_replies r
+    LEFT JOIN users u ON u.id = r.user_id
+    WHERE r.id = ?
+  `).get(id);
+  if (!source || !source.user_id) return res.status(404).json({ error: 'That reply has no account to message.' });
+  db.prepare(`
+    INSERT INTO private_messages (to_user_id, from_user_id, body) VALUES (?, ?, ?)
+  `).run(source.user_id, req.session.user.id, content);
+  const emailed = await sendSiteEmail({
+    to: source.email,
+    subject: 'A note from Mile 12 Warrior',
+    text: 'Joyce left a private note on your Mile 12 Warrior account. Sign in and open your account page to read it.\n\nhttps://mile12warrior.com/account\n\nThis note is not posted on the forum.'
+  });
+  res.status(201).json({ success: true, emailed });
+});
+
 // GET /api/admin/content
 router.get('/content', (req, res) => {
   const unpublishedPosts = db.prepare('SELECT COUNT(*) as count FROM blog_posts WHERE published = 0').get().count;
@@ -636,6 +711,30 @@ router.put('/messages/:id', (req, res) => {
 
   db.prepare('UPDATE contact_messages SET read = 1 WHERE id = ?').run(id);
   res.json({ success: true });
+});
+
+// POST /api/admin/messages/:id/reply — save Joyce's reply and email the sender when mail is on
+router.post('/messages/:id/reply', async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const content = String((req.body && req.body.content) || '').trim();
+  if (isNaN(id)) return res.status(400).json({ error: 'Invalid message' });
+  if (!content) return res.status(400).json({ error: 'Write a reply first.' });
+  if (content.length > 4000) return res.status(400).json({ error: 'Keep the reply under 4,000 characters.' });
+  const existing = db.prepare('SELECT id, email, subject, name FROM contact_messages WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Message not found' });
+  db.prepare(`
+    UPDATE contact_messages
+    SET reply_body = ?, replied_at = CURRENT_TIMESTAMP, read = 1
+    WHERE id = ?
+  `).run(content, id);
+  const subject = existing.subject ? ('Re: ' + existing.subject) : 'Re: your note to Mile 12 Warrior';
+  const emailed = await sendSiteEmail({
+    to: existing.email,
+    replyTo: 'joyce@mile12warrior.com',
+    subject,
+    text: content + '\n\n— Joyce Cooke\nMile 12 Warrior\nhttps://mile12warrior.com'
+  });
+  res.json({ success: true, emailed });
 });
 
 // DELETE /api/admin/messages/:id
