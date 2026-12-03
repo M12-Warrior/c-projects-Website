@@ -1389,9 +1389,14 @@ try {
           .run(bcrypt.hashSync(fromEnv, 10), existing.id);
       }
     }
-    const contact = db.prepare(
+    let contact = db.prepare(
       'SELECT id FROM marketing_contacts WHERE lower(email) = lower(?)'
     ).get(member.email);
+    if (!contact) {
+      contact = db.prepare(
+        `SELECT id FROM marketing_contacts WHERE name = ? AND trim(coalesce(email, '')) = ''`
+      ).get(member.name);
+    }
     if (contact) {
       db.prepare(`
         UPDATE marketing_contacts
@@ -1481,7 +1486,7 @@ try {
     `).run(officeName, officeNotes);
   }
 
-  const directionKey = 'onlyaclick-path-12';
+  const directionKey = 'onlyaclick-path-13';
   const directionRow = db.prepare(
     "SELECT value FROM marketing_portal_meta WHERE key = 'onlyaclick_direction'"
   ).get();
