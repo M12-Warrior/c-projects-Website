@@ -246,10 +246,21 @@ document.addEventListener('DOMContentLoaded', () => {
       '.nav-container{display:flex!important;align-items:center!important;justify-content:space-between!important;min-height:64px!important;padding:10px 16px!important;}',
       '.nav-toggle{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:6px!important;background:#E6B800!important;border:2px solid #F5C542!important;border-radius:6px!important;padding:14px 12px!important;min-width:52px!important;min-height:48px!important;margin-left:auto!important;cursor:pointer!important;box-shadow:0 2px 12px rgba(230,184,0,.45)!important;}',
       '.nav-toggle span{display:block!important;width:24px!important;height:3px!important;background:#1a1a1c!important;border-radius:2px!important;}',
-      '.nav-links{position:fixed!important;top:92px!important;left:12px!important;right:12px!important;z-index:10049!important;background:#121214!important;border:2px solid #E6B800!important;border-radius:10px!important;flex-direction:column!important;padding:12px 16px 20px!important;max-height:calc(100vh - 120px)!important;overflow-y:auto!important;}',
+      '.nav-links{position:fixed!important;top:92px!important;left:12px!important;right:12px!important;z-index:10049!important;background:#121214!important;border:2px solid #E6B800!important;border-radius:10px!important;display:flex!important;flex-direction:column!important;padding:8px 12px 10px!important;max-height:calc(100vh - 220px)!important;max-height:calc(100dvh - 108px - 72px - env(safe-area-inset-bottom, 0px))!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}',
+      '.nav-menu-scroll{min-height:0!important;flex:0 1 auto!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}',
       '.nav-links:not(.open){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(-120%)!important;}',
       '.nav-links.open{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;}',
-      '.nav-links a{display:block!important;padding:14px 16px!important;font-size:1rem!important;font-weight:600!important;color:#f0f0f0!important;}'
+      '.nav-links a{display:block!important;padding:12px 16px!important;font-size:1rem!important;font-weight:600!important;color:#f0f0f0!important;}',
+      '.nav-links a:hover,.nav-links a.active{color:#1a1a1a!important;background:#E6B800!important;}',
+      '.nav-links #navAuth:not(.hidden),.nav-links #navSignInWrap:not(.hidden),.nav-links .nav-auth-row:not(.hidden){display:flex!important;flex-direction:column!important;align-items:stretch!important;flex:0 0 auto!important;gap:0!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;}',
+      '.nav-account-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:48px!important;padding:12px 16px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#f0f0f0!important;font:600 1rem/1.2 inherit!important;text-align:left!important;cursor:pointer!important;}',
+      '.nav-account-toggle:hover,.nav-account-toggle:focus-visible,.nav-account-toggle[aria-expanded="true"]{background:#E6B800!important;color:#1a1a1a!important;}',
+      '.nav-account-caret{width:0!important;height:0!important;border-left:5px solid transparent!important;border-right:5px solid transparent!important;border-top:6px solid currentColor!important;margin-left:10px!important;flex:0 0 auto!important;}',
+      '.nav-account-toggle[aria-expanded="true"] .nav-account-caret{transform:rotate(180deg)!important;}',
+      '.nav-account-menu[hidden]{display:none!important;}',
+      '.nav-account-menu:not([hidden]){display:flex!important;flex-direction:column!important;padding-top:4px!important;}',
+      '.nav-links #navAuth .nav-account-menu a,.nav-links #navSignInWrap .nav-account-menu a,.nav-links .nav-auth-row .nav-account-menu a{display:block!important;flex:none!important;width:auto!important;min-height:44px!important;padding:10px 16px 10px 28px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#f0f0f0!important;text-align:left!important;font-weight:500!important;}',
+      '.nav-links #navAuth .nav-account-menu a:hover,.nav-links #navSignInWrap .nav-account-menu a:hover,.nav-links .nav-auth-row .nav-account-menu a:hover{background:#E6B800!important;color:#1a1a1a!important;}'
     ].join('');
     document.head.appendChild(style);
     var toggle = document.getElementById('navToggle');
@@ -335,6 +346,149 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Mobile nav toggle (hamburger menu) ---
   const navToggle = document.getElementById('navToggle');
   const navLinks = document.getElementById('navLinks');
+
+  function tidyAuthRow(auth) {
+    if (!auth) return;
+    Array.from(auth.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) auth.removeChild(node);
+    });
+  }
+
+  function escapeNavText(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function bindAccountToggle(auth) {
+    var toggle = auth.querySelector('.nav-account-toggle');
+    var menu = auth.querySelector('.nav-account-menu');
+    if (!toggle || !menu || toggle.dataset.bound === '1') return;
+    toggle.dataset.bound = '1';
+    toggle.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var willOpen = menu.hasAttribute('hidden');
+      if (willOpen) menu.removeAttribute('hidden');
+      else menu.setAttribute('hidden', '');
+      toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      fitMobileNav();
+    });
+  }
+
+  function renderAccountMenu(auth, label, itemsHtml) {
+    auth.classList.add('nav-auth-row', 'nav-account');
+    auth.innerHTML =
+      '<button type="button" class="nav-account-toggle" aria-expanded="false" aria-controls="navAccountMenu">' +
+        '<span class="nav-account-label">' + label + '</span>' +
+        '<span class="nav-account-caret" aria-hidden="true"></span>' +
+      '</button>' +
+      '<div id="navAccountMenu" class="nav-account-menu" hidden>' + itemsHtml + '</div>';
+    bindAccountToggle(auth);
+  }
+
+  function renderGuestAccount(auth) {
+    if (!auth || auth.dataset.mode === 'user' || auth.dataset.mode === 'guest') return;
+    auth.dataset.mode = 'guest';
+    renderAccountMenu(
+      auth,
+      'Sign in / Sign up',
+      '<a href="/login">Enter password</a>' +
+      '<a href="/register">Sign up</a>' +
+      '<a href="/forgot-password">Reset password</a>'
+    );
+  }
+
+  function renderUserAccount(auth, user) {
+    if (!auth) return;
+    auth.dataset.mode = 'user';
+    renderAccountMenu(
+      auth,
+      escapeNavText(user.username || user.email || 'Account'),
+      '<a href="/account">My cab</a>' +
+      '<a href="/profile">Cab settings</a>' +
+      '<a href="/refresh">Refresh</a>' +
+      '<a href="#" id="navLogout">Sign out</a>'
+    );
+    var logoutBtn = document.getElementById('navLogout');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        fetch('/api/auth/logout', { method: 'POST' }).then(function () { location.reload(); });
+      });
+    }
+    fitMobileNav();
+  }
+
+  // Keep Sign up / Sign In in a row that stays on screen. Page links scroll above it.
+  function pinAuthRow(menu) {
+    if (!menu || menu.querySelector('.nav-menu-scroll')) return;
+    var auth = menu.querySelector('#navAuth, #navSignInWrap');
+    if (!auth) {
+      var loginLink = menu.querySelector('a[href="/login"], a[href^="/login?"]');
+      if (loginLink) auth = loginLink.closest('li');
+    }
+    if (!auth || auth.parentElement !== menu) return;
+    auth.classList.add('nav-auth-row');
+    tidyAuthRow(auth);
+    var scroll = document.createElement('div');
+    scroll.className = 'nav-menu-scroll';
+    var child = menu.firstChild;
+    while (child) {
+      var next = child.nextSibling;
+      if (child !== auth) scroll.appendChild(child);
+      child = next;
+    }
+    menu.insertBefore(scroll, auth);
+    menu.style.setProperty('overflow', 'hidden', 'important');
+    renderGuestAccount(auth);
+  }
+
+  // Galaxy phones paint the page under the 3-button bar. Keep Sign in above that bar.
+  function menuBottomGap() {
+    var phone = window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(max-width: 800px)').matches;
+    if (!phone) return 16;
+    var safe = 0;
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none;';
+    document.body.appendChild(probe);
+    safe = probe.offsetHeight || 0;
+    probe.remove();
+    return Math.max(68, safe + 16);
+  }
+
+  // Size the open menu to the visible phone screen, not 100vh (which runs under the system buttons).
+  function fitMobileNav() {
+    if (!navLinks) return;
+    var vv = window.visualViewport;
+    var visibleHeight = vv ? vv.height : window.innerHeight;
+    var top = 92;
+    var bar = document.getElementById('navbar');
+    if (bar) {
+      var rect = bar.getBoundingClientRect();
+      if (rect.bottom > 24 && rect.bottom < visibleHeight - 80) {
+        top = Math.ceil(rect.bottom + 8);
+      }
+    }
+    var max = Math.floor(visibleHeight - top - menuBottomGap());
+    if (max < 160) max = Math.min(160, Math.max(120, Math.floor(visibleHeight - top - 16)));
+    navLinks.style.setProperty('max-height', max + 'px', 'important');
+    var scroll = navLinks.querySelector('.nav-menu-scroll');
+    var auth = navLinks.querySelector('.nav-auth-row');
+    if (scroll && auth && auth.offsetParent !== null) {
+      var styles = window.getComputedStyle(navLinks);
+      var chrome = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0)
+        + (parseFloat(styles.borderTopWidth) || 0) + (parseFloat(styles.borderBottomWidth) || 0);
+      var authH = auth.getBoundingClientRect().height || 68;
+      var authMargin = parseFloat(window.getComputedStyle(auth).marginTop) || 0;
+      var scrollMax = Math.floor(max - chrome - authH - authMargin - 2);
+      if (scrollMax < 48) scrollMax = 48;
+      scroll.style.setProperty('max-height', scrollMax + 'px', 'important');
+    }
+  }
+
+  if (navLinks) pinAuthRow(navLinks);
+
   if (navToggle && navLinks) {
     navToggle.setAttribute('aria-expanded', 'false');
     navToggle.setAttribute('aria-controls', 'navLinks');
@@ -348,7 +502,8 @@ document.addEventListener('DOMContentLoaded', () => {
       navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       document.body.style.overflow = open ? 'hidden' : '';
       if (open) {
-        var firstLink = navLinks.querySelector('a');
+        fitMobileNav();
+        var firstLink = navLinks.querySelector('.nav-menu-scroll a') || navLinks.querySelector('a');
         if (firstLink) firstLink.focus();
       }
     }
@@ -356,10 +511,11 @@ document.addEventListener('DOMContentLoaded', () => {
     navToggle.addEventListener('click', function () {
       setMobileNavOpen(!navLinks.classList.contains('open'));
     });
-    navLinks.querySelectorAll('a').forEach(function (link) {
-      link.addEventListener('click', function () {
-        setMobileNavOpen(false);
-      });
+    navLinks.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!link) return;
+      // Close after the tap so hiding the menu does not cancel the link.
+      setTimeout(function () { setMobileNavOpen(false); }, 0);
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && navLinks.classList.contains('open')) {
@@ -367,6 +523,12 @@ document.addEventListener('DOMContentLoaded', () => {
         navToggle.focus();
       }
     });
+    fitMobileNav();
+    window.addEventListener('resize', fitMobileNav);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fitMobileNav);
+      window.visualViewport.addEventListener('scroll', fitMobileNav);
+    }
   }
 
   // A short bar so a guest can move between pages and messages without opening the menu.
@@ -459,6 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const firstLi = navLinks.querySelector('li');
     if (firstLi) firstLi.after(li);
     else navLinks.appendChild(li);
+    if (typeof fitMobileNav === 'function') fitMobileNav();
   }
 
   // --- Back to top ---
@@ -673,22 +836,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const cartBadge = document.getElementById('cartBadge');
 
   fetch('/api/auth/me').then(r => r.json()).then(data => {
-    if (data.user) {
-      navAuth.innerHTML = `
-        <a href="/account" style="color:var(--text-2);font-size:0.8rem;">${data.user.username}</a>
-        &nbsp;
-        <a href="/refresh" style="color:var(--gold-light);font-size:0.78rem;">Refresh</a>
-        &nbsp;
-        <a href="#" id="navLogout" style="color:var(--text-3);font-size:0.78rem;">Sign Out</a>
-      `;
-      const logoutBtn = document.getElementById('navLogout');
-      if (logoutBtn) {
-        logoutBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          fetch('/api/auth/logout', { method: 'POST' }).then(() => location.reload());
-        });
-      }
-    }
+    if (data.user && navAuth) renderUserAccount(navAuth, data.user);
   }).catch(() => {});
 
   function updateCartBadge() {
