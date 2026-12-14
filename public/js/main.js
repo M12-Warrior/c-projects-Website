@@ -559,6 +559,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (p.indexOf('/course') === 0) return 'the lessons';
       if (p.indexOf('/packets') === 0) return 'the packet';
       if (p.indexOf('/services') === 0) return 'services';
+      if (p.indexOf('/wellness') === 0) return 'wellness';
       if (p.indexOf('/about') === 0) return 'about';
       if (p.indexOf('/account') === 0 || p.indexOf('/profile') === 0) return 'your account';
       return 'the last page';
@@ -589,6 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
       { href: '/forum', label: 'Forum' },
       { href: '/episodes', label: 'Episodes' },
       { href: '/shop', label: 'Shop' },
+      { href: '/wellness', label: 'Wellness' },
       { href: '/contact', label: 'Contact' }
     ];
     var links = places.map(function (place) {
@@ -609,6 +611,12 @@ document.addEventListener('DOMContentLoaded', () => {
     spacer.setAttribute('aria-hidden', 'true');
     document.body.appendChild(spacer);
     document.body.classList.add('has-page-trail');
+    function sizeTrailSpacer() {
+      spacer.style.height = Math.ceil(bar.getBoundingClientRect().height + 8) + 'px';
+    }
+    sizeTrailSpacer();
+    window.addEventListener('resize', sizeTrailSpacer);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', sizeTrailSpacer);
     try {
       sessionStorage.setItem('m12-last-place', JSON.stringify({ href: here }));
     } catch (_) {}

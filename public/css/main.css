@@ -2346,13 +2346,13 @@ body.has-checkout-banner .page-shell {
   bottom: 0;
   z-index: 45;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   background: #1a1a1c;
   border-top: 2px solid var(--gold);
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 .page-trail a {
   flex: 0 0 auto;
