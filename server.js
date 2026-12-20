@@ -22,6 +22,7 @@ try {
 const { buildMonthPrintPages } = require('./lib/journalPrintMonth');
 const { UPLOADS_DIR, VIDEOS_DIR } = require('./lib/paths');
 const { resolveCountryCode } = require('./lib/trafficGeo');
+const talkLeads = require('./lib/talkLeads');
 const seo = require('./lib/seo');
 const { siteBaseUrl } = require('./lib/siteUrl');
 const { injectGaIntoHtml, shouldSkipGaPath, GA_MEASUREMENT_ID } = require('./lib/ga');
@@ -237,6 +238,45 @@ app.post('/api/track-download', (req, res) => {
     return res.json({ success: true });
   } catch (_) {
     return res.status(500).json({ error: 'Failed to track download event' });
+  }
+});
+
+// Book a talk clicks: page, button, and the visit source. Names stay in Calendly until Joyce saves a lead.
+app.post('/api/track-book-talk', (req, res) => {
+  const pathSeg = talkLeads.cleanText(req.body && req.body.path, 200) || '/';
+  const place = talkLeads.cleanText(req.body && req.body.place, 80);
+  const visitorKey = (req.session && req.sessionID)
+    ? String(req.sessionID)
+    : crypto.createHash('sha256').update((req.get('x-forwarded-for') || req.ip || '') + (req.get('user-agent') || '')).digest('hex').slice(0, 32);
+  const userId = (req.session && req.session.user && req.session.user.id) ? req.session.user.id : null;
+  const attributed = talkLeads.resolveClickSource(db, visitorKey, req.body || {});
+  try {
+    const recent = db.prepare(`
+      SELECT id FROM book_talk_clicks
+      WHERE visitor_key = ? AND path = ? AND IFNULL(button_place, '') = ?
+        AND clicked_at >= datetime('now', '-15 seconds')
+      LIMIT 1
+    `).get(visitorKey, pathSeg, place);
+    if (recent) return res.json({ success: true, duplicate: true });
+    db.prepare(`
+      INSERT INTO book_talk_clicks (
+        clicked_at, visitor_key, user_id, path, button_place, source, channel, referrer, utm_source, utm_medium, utm_campaign
+      ) VALUES (datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      visitorKey,
+      userId,
+      pathSeg,
+      place || null,
+      attributed.source,
+      attributed.channel,
+      attributed.referrer,
+      attributed.utm_source,
+      attributed.utm_medium,
+      attributed.utm_campaign
+    );
+    return res.json({ success: true, source: attributed.source, channel: attributed.channel });
+  } catch (_) {
+    return res.status(500).json({ error: 'Failed to track talk click' });
   }
 });
 

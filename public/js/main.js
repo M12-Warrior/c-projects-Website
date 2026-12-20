@@ -54,6 +54,98 @@ const CHECKLISTS = {
   }
 };
 
+function landingAttribution() {
+  try {
+    var saved = sessionStorage.getItem('m12_landing');
+    if (saved) return JSON.parse(saved);
+  } catch (_) {}
+  var params = new URLSearchParams(window.location.search);
+  var payload = {
+    utm_source: params.get('utm_source') || '',
+    utm_medium: params.get('utm_medium') || '',
+    utm_campaign: params.get('utm_campaign') || '',
+    referrer: document.referrer || ''
+  };
+  try { sessionStorage.setItem('m12_landing', JSON.stringify(payload)); } catch (_) {}
+  return payload;
+}
+
+function classifyLandingSource(landing) {
+  var utm = String((landing && landing.utm_source) || '').trim().toLowerCase();
+  if (utm === 'twitter' || utm === 'x.com' || utm === 't.co') return { source: 'x', channel: 'social' };
+  if (utm) {
+    var medium = String((landing && landing.utm_medium) || '').trim().toLowerCase();
+    var social = ['x', 'facebook', 'instagram', 'linkedin', 'tiktok', 'youtube'];
+    var channel = 'campaign';
+    if (medium === 'social' || social.indexOf(utm) >= 0) channel = 'social';
+    else if (medium === 'organic' || medium === 'cpc' || medium === 'ppc' || medium === 'search') channel = 'search';
+    else if (medium === 'referral') channel = 'referral';
+    else if (medium) channel = medium;
+    return { source: utm, channel: channel };
+  }
+  var ref = String((landing && landing.referrer) || '').toLowerCase();
+  if (ref.indexOf('facebook.') >= 0 || ref.indexOf('fb.com') >= 0) return { source: 'facebook', channel: 'social' };
+  if (ref.indexOf('instagram.') >= 0) return { source: 'instagram', channel: 'social' };
+  if (ref.indexOf('linkedin.') >= 0 || ref.indexOf('lnkd.in') >= 0) return { source: 'linkedin', channel: 'social' };
+  if (ref.indexOf('tiktok.') >= 0) return { source: 'tiktok', channel: 'social' };
+  if (ref.indexOf('x.com') >= 0 || ref.indexOf('twitter.com') >= 0 || ref.indexOf('t.co') >= 0) return { source: 'x', channel: 'social' };
+  if (ref.indexOf('google.') >= 0) return { source: 'google', channel: 'search' };
+  if (ref.indexOf('bing.com') >= 0) return { source: 'bing', channel: 'search' };
+  if (ref.indexOf('yahoo.com') >= 0) return { source: 'yahoo', channel: 'search' };
+  if (!ref || ref.indexOf('mile12warrior.com') >= 0 || ref.indexOf('localhost') >= 0) return { source: 'direct', channel: 'direct' };
+  return { source: 'referral', channel: 'referral' };
+}
+
+function calendlyTalkUrl(baseHref, landing, place) {
+  var classified = classifyLandingSource(landing);
+  try {
+    var url = new URL(baseHref, window.location.origin);
+    url.searchParams.set('utm_source', classified.source || 'website');
+    url.searchParams.set('utm_medium', classified.channel || 'website');
+    url.searchParams.set('utm_campaign', 'book-a-talk');
+    url.searchParams.set('utm_content', place || 'button');
+    return url.toString();
+  } catch (_) {
+    return baseHref;
+  }
+}
+
+function trackBookTalkClick(place, landing) {
+  try {
+    return fetch('/api/track-book-talk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      keepalive: true,
+      body: JSON.stringify({
+        path: window.location.pathname || '/',
+        place: place || '',
+        referrer: (landing && landing.referrer) || '',
+        utm_source: (landing && landing.utm_source) || '',
+        utm_medium: (landing && landing.utm_medium) || '',
+        utm_campaign: (landing && landing.utm_campaign) || ''
+      })
+    }).catch(function() {});
+  } catch (_) {
+    return Promise.resolve();
+  }
+}
+
+function initBookTalkTracking() {
+  if (/^\/(admin|login|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname)) return;
+  var landing = landingAttribution();
+  var links = document.querySelectorAll('a.book-talk-link');
+  if (!links.length) return;
+  links.forEach(function(link) {
+    var place = link.getAttribute('data-book-talk-place') || '';
+    var baseHref = link.getAttribute('href') || 'https://calendly.com/mile12warrior/30min';
+    link.setAttribute('href', calendlyTalkUrl(baseHref.split('?')[0], landing, place));
+    link.addEventListener('click', function() {
+      trackBookTalkClick(place, landing);
+    });
+  });
+}
+
 function trackDownloadEvent(contentType, action, productSlug) {
   try {
     return fetch('/api/track-download', {
@@ -231,6 +323,7 @@ async function initCheckoutBanner() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initCheckoutBanner();
+  initBookTalkTracking();
 
   // --- Accessibility bootstrap (WCAG 2.1 AA) ---
   document.documentElement.classList.remove('no-js');

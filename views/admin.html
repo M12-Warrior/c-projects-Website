@@ -102,6 +102,7 @@
         <button type="button" class="admin-tab" data-tab="addressBook">Address Book</button>
         <button type="button" class="admin-tab" data-tab="compliance">Tax &amp; Compliance</button>
         <button type="button" class="admin-tab" data-tab="messages">Messages</button>
+        <button type="button" class="admin-tab" data-tab="talks">Talks &amp; leads</button>
         <button type="button" class="admin-tab" data-tab="security">Security</button>
         <a href="/marketing" class="admin-tab" style="text-decoration:none">Marketing Portal</a>
       </div>
@@ -117,6 +118,11 @@
           <h3 style="margin:0 0 8px">Stats snapshots</h3>
           <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 14px;max-width:720px">Your private record of the business. OnlyAClick cannot see it. Save one before any pages are moved. That first snapshot is your starting point.</p>
           <button type="button" class="btn btn-primary" id="openStatsSnapshots">Open stats snapshots</button>
+        </div>
+        <div class="admin-section" style="margin-bottom:20px;padding:18px 20px;border:1px solid rgba(212,175,55,0.35);border-radius:12px;background:rgba(212,175,55,0.06)">
+          <h3 style="margin:0 0 8px">Book a talk appointments</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 14px;max-width:720px">Calendly bookings live in Calendly and Google Calendar. Contact-form inquiries stay in Messages. Check Calendly Meetings or the Google Calendar for <strong>mile12warrior@gmail.com</strong>. Save the person in Talks &amp; leads so a later follow-up still has a last-contact date.</p>
+          <button type="button" class="btn btn-primary" id="openTalksLeads">Open Talks &amp; leads</button>
         </div>
         <div class="admin-grid" id="dashboardStats"></div>
         <div class="admin-section">
@@ -733,7 +739,106 @@
         </div>
       </div>
       <div id="tabMessages" class="admin-tab-content hidden">
+        <div class="admin-section" style="margin-bottom:20px;padding:18px 20px;border:1px solid rgba(212,175,55,0.35);border-radius:12px;background:rgba(212,175,55,0.06)">
+          <h3 style="margin:0 0 8px">Book a talk appointments</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0;max-width:720px">Calendly bookings live in Calendly and Google Calendar, not in this Messages list. This tab holds contact-form inquiries only. Check Calendly Meetings or the Google Calendar for <strong>mile12warrior@gmail.com</strong> when someone books a talk. Calendly also emails that same account. After a talk, save the person in Talks &amp; leads if you may follow up later.</p>
+        </div>
         <div id="messagesList"></div>
+      </div>
+
+      <div id="tabTalks" class="admin-tab-content hidden">
+        <div class="admin-section">
+          <h3>Talks &amp; leads</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 12px;max-width:760px">Book a talk clicks are counted here with the visit source. A finished appointment still lives in Calendly. Save the person below so a meeting can stay open for later business. Each later call, email, or return visit gets a date, and Last contact updates from that history.</p>
+          <div id="talkClickStats" class="admin-grid" style="margin-bottom:16px;"></div>
+          <h4>Clicks by source</h4>
+          <table class="admin-table">
+            <thead><tr><th>Source</th><th>Clicks</th></tr></thead>
+            <tbody id="talkClickSourcesTable"></tbody>
+          </table>
+        </div>
+        <div class="admin-section">
+          <h3>Recent Book a talk clicks</h3>
+          <table class="admin-table admin-table-sticky">
+            <thead><tr><th>When</th><th>Page</th><th>Button</th><th>Source</th><th></th></tr></thead>
+            <tbody id="talkClicksTable"></tbody>
+          </table>
+        </div>
+        <div class="admin-section">
+          <h3>Save a lead</h3>
+          <p style="color:var(--text-2);font-size:0.9rem;line-height:1.55;margin:0 0 14px;max-width:760px">Use this after a talk, a contact-form request, or a later reach-out. Leave the status Open for later when nothing is booked yet and the door is still open.</p>
+          <form id="talkLeadForm">
+            <input type="hidden" id="talkLeadId" value="">
+            <input type="hidden" id="talkLeadClickId" value="">
+            <div class="snapshot-fields">
+              <div class="form-group">
+                <label class="form-label" for="talkLeadName">Name</label>
+                <input type="text" id="talkLeadName" class="form-input" maxlength="160" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadEmail">Email</label>
+                <input type="email" id="talkLeadEmail" class="form-input" maxlength="200">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadPhone">Phone</label>
+                <input type="text" id="talkLeadPhone" class="form-input" maxlength="60">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadOrg">Organization</label>
+                <input type="text" id="talkLeadOrg" class="form-input" maxlength="200">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadSource">Where they came from</label>
+                <input type="text" id="talkLeadSource" class="form-input" maxlength="80" placeholder="facebook, google, contact form, Calendly">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadSourceDetail">Source detail</label>
+                <input type="text" id="talkLeadSourceDetail" class="form-input" maxlength="240" placeholder="Services page, EXPO, X post">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadStatus">Status</label>
+                <select id="talkLeadStatus" class="form-input">
+                  <option value="open">Open for later</option>
+                  <option value="follow_up">Follow-up planned</option>
+                  <option value="business">Became business</option>
+                  <option value="closed">Closed for now</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadFirstContact">First contact</label>
+                <input type="date" id="talkLeadFirstContact" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadLastContact">Last contact</label>
+                <input type="date" id="talkLeadLastContact" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="talkLeadNextFollow">Next follow-up</label>
+                <input type="date" id="talkLeadNextFollow" class="form-input">
+              </div>
+            </div>
+            <div class="form-group" style="max-width:720px;">
+              <label class="form-label" for="talkLeadNotes">Notes</label>
+              <textarea id="talkLeadNotes" class="form-input" rows="4" maxlength="8000" placeholder="What they asked for, and what may come later."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" id="talkLeadSaveBtn">Save lead</button>
+            <button type="button" class="btn btn-glass hidden" id="talkLeadCancelBtn">Cancel edit</button>
+            <p id="talkLeadStatusMsg" role="status" aria-live="polite" style="color:var(--text-2);font-size:0.9rem;margin-top:10px;"></p>
+          </form>
+        </div>
+        <div class="admin-section">
+          <h3>Saved leads</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;">
+            <label for="talkLeadFilter" style="color:var(--text-2);font-size:0.9rem;">Show</label>
+            <select id="talkLeadFilter" class="form-input" style="width:auto;padding:8px 12px;">
+              <option value="openish" selected>Open or follow-up</option>
+              <option value="all">All leads</option>
+              <option value="business">Became business</option>
+              <option value="closed">Closed for now</option>
+            </select>
+          </div>
+          <div id="talkLeadList"><p class="text-muted">Loading leads…</p></div>
+        </div>
       </div>
 
       <div id="tabSecurity" class="admin-tab-content hidden">
@@ -4050,7 +4155,7 @@
             };
             const catLabel = isBooking ? (catLabels[rawCat] || 'Booking / services') : 'General';
             const catColor = isBooking ? 'var(--gold)' : 'var(--blue)';
-            return '<div class="profile-section ' + readClass + '" data-id="' + m.id + '">' +
+            return '<div class="profile-section ' + readClass + '" data-id="' + m.id + '" data-name="' + escapeHtml(m.name || m.sender || '') + '" data-email="' + escapeHtml(m.email || '') + '" data-subject="' + escapeHtml(m.subject || '') + '" data-created="' + escapeHtml(String(m.created_at || m.date || '').slice(0, 10)) + '">' +
               '<div class="flex-between mb-16">' +
                 '<strong>' + (m.email ? '<a class="forum-author-mail" href="mailto:' + escapeHtml(m.email) + '">' + escapeHtml(m.name || m.sender || m.email) + '</a>' : escapeHtml(m.name || m.sender || '—')) + '</strong>' +
                 '<span class="text-muted">' + formatDate(m.created_at || m.date) + '</span>' +
@@ -4062,6 +4167,7 @@
               (m.reply_body ? '<p style="margin-top:12px"><strong>Your reply</strong> <span class="text-muted">' + formatDate(m.replied_at) + '</span><br><span style="white-space:pre-wrap">' + escapeHtml(m.reply_body) + '</span></p>' : '') +
               '<div class="admin-actions mt-16">' +
                 '<button type="button" class="admin-btn admin-btn-primary msg-reply">Reply</button>' +
+                '<button type="button" class="admin-btn admin-btn-primary msg-save-lead">Save as lead</button>' +
                 (!m.read ? '<button type="button" class="admin-btn admin-btn-primary msg-mark-read">Mark Read</button>' : '') +
                 '<button type="button" class="admin-btn admin-btn-danger msg-delete">Delete</button>' +
               '</div>' +
@@ -4110,6 +4216,26 @@
                 if (r.ok) { card.classList.add('opacity-60'); btn.remove(); showToast('Marked as read.', true); }
                 else showToast('Failed.', false);
               } catch (_) { showToast('Failed.', false); }
+            });
+          });
+          el.querySelectorAll('.msg-save-lead').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var card = btn.closest('.profile-section');
+              if (!card) return;
+              goToAdminTab('talks');
+              resetTalkLeadForm();
+              document.getElementById('talkLeadName').value = card.getAttribute('data-name') || '';
+              document.getElementById('talkLeadEmail').value = card.getAttribute('data-email') || '';
+              document.getElementById('talkLeadSource').value = 'contact form';
+              document.getElementById('talkLeadSourceDetail').value = card.getAttribute('data-subject') || '';
+              var created = card.getAttribute('data-created') || '';
+              if (created) {
+                document.getElementById('talkLeadFirstContact').value = created;
+                document.getElementById('talkLeadLastContact').value = created;
+              }
+              var messageText = card.querySelector('p[style*="pre-wrap"]');
+              document.getElementById('talkLeadNotes').value = messageText ? messageText.textContent : '';
+              document.getElementById('talkLeadForm').scrollIntoView({ block: 'start' });
             });
           });
           el.querySelectorAll('.msg-delete').forEach(function(btn) {
@@ -4616,6 +4742,256 @@
         }
       }
       window.loadSocialButterflies = loadSocialButterflies;
+      var talkLeadCache = [];
+
+      function todayInputDate() {
+        var now = new Date();
+        var month = String(now.getMonth() + 1).padStart(2, '0');
+        var day = String(now.getDate()).padStart(2, '0');
+        return now.getFullYear() + '-' + month + '-' + day;
+      }
+
+      function resetTalkLeadForm() {
+        var idInput = document.getElementById('talkLeadId');
+        if (!idInput) return;
+        idInput.value = '';
+        document.getElementById('talkLeadClickId').value = '';
+        document.getElementById('talkLeadName').value = '';
+        document.getElementById('talkLeadEmail').value = '';
+        document.getElementById('talkLeadPhone').value = '';
+        document.getElementById('talkLeadOrg').value = '';
+        document.getElementById('talkLeadSource').value = '';
+        document.getElementById('talkLeadSourceDetail').value = '';
+        document.getElementById('talkLeadStatus').value = 'open';
+        document.getElementById('talkLeadFirstContact').value = todayInputDate();
+        document.getElementById('talkLeadLastContact').value = todayInputDate();
+        document.getElementById('talkLeadNextFollow').value = '';
+        document.getElementById('talkLeadNotes').value = '';
+        document.getElementById('talkLeadSaveBtn').textContent = 'Save lead';
+        document.getElementById('talkLeadCancelBtn').classList.add('hidden');
+      }
+
+      function fillTalkLeadForm(lead) {
+        document.getElementById('talkLeadId').value = String(lead.id);
+        document.getElementById('talkLeadClickId').value = lead.click_id ? String(lead.click_id) : '';
+        document.getElementById('talkLeadName').value = lead.name || '';
+        document.getElementById('talkLeadEmail').value = lead.email || '';
+        document.getElementById('talkLeadPhone').value = lead.phone || '';
+        document.getElementById('talkLeadOrg').value = lead.organization || '';
+        document.getElementById('talkLeadSource').value = lead.source || '';
+        document.getElementById('talkLeadSourceDetail').value = lead.source_detail || '';
+        document.getElementById('talkLeadStatus').value = lead.status || 'open';
+        document.getElementById('talkLeadFirstContact').value = lead.first_contact_on || todayInputDate();
+        document.getElementById('talkLeadLastContact').value = lead.last_contact_on || todayInputDate();
+        document.getElementById('talkLeadNextFollow').value = lead.next_follow_up_on || '';
+        document.getElementById('talkLeadNotes').value = lead.notes || '';
+        document.getElementById('talkLeadSaveBtn').textContent = 'Save changes';
+        document.getElementById('talkLeadCancelBtn').classList.remove('hidden');
+        document.getElementById('talkLeadForm').scrollIntoView({ block: 'start' });
+      }
+
+      function talkLeadFormPayload() {
+        return {
+          name: document.getElementById('talkLeadName').value,
+          email: document.getElementById('talkLeadEmail').value,
+          phone: document.getElementById('talkLeadPhone').value,
+          organization: document.getElementById('talkLeadOrg').value,
+          source: document.getElementById('talkLeadSource').value,
+          source_detail: document.getElementById('talkLeadSourceDetail').value,
+          status: document.getElementById('talkLeadStatus').value,
+          first_contact_on: document.getElementById('talkLeadFirstContact').value,
+          last_contact_on: document.getElementById('talkLeadLastContact').value,
+          next_follow_up_on: document.getElementById('talkLeadNextFollow').value,
+          notes: document.getElementById('talkLeadNotes').value,
+          click_id: document.getElementById('talkLeadClickId').value
+        };
+      }
+
+      function renderTalkLeads() {
+        var list = document.getElementById('talkLeadList');
+        var filter = (document.getElementById('talkLeadFilter') && document.getElementById('talkLeadFilter').value) || 'openish';
+        if (!list) return;
+        var rows = talkLeadCache.filter(function(lead) {
+          if (filter === 'all') return true;
+          if (filter === 'openish') return lead.status === 'open' || lead.status === 'follow_up';
+          return lead.status === filter;
+        });
+        if (!rows.length) {
+          list.innerHTML = '<p class="text-muted">No leads in this view yet.</p>';
+          return;
+        }
+        list.innerHTML = rows.map(function(lead) {
+          var contacts = (lead.contacts || []).map(function(contact) {
+            return '<li><strong>' + escapeHtml(contact.contacted_on) + '</strong> · ' + escapeHtml(contact.kind_label) + '<br>' + escapeHtml(contact.summary) +
+              ' <button type="button" class="admin-btn admin-btn-danger talk-contact-delete" data-lead="' + lead.id + '" data-contact="' + contact.id + '">Remove</button></li>';
+          }).join('') || '<li>No later contacts yet. Add one when they reach back out or you follow up.</li>';
+          return '<div class="talk-lead-card" data-id="' + lead.id + '">' +
+            '<h4>' + escapeHtml(lead.name) + '</h4>' +
+            '<p class="talk-lead-meta">' + escapeHtml(lead.status_label) +
+              (lead.organization ? ' · ' + escapeHtml(lead.organization) : '') +
+              (lead.email ? ' · ' + escapeHtml(lead.email) : '') +
+              (lead.phone ? ' · ' + escapeHtml(lead.phone) : '') +
+              '<br>Came from: ' + escapeHtml(lead.source || 'not noted') +
+              (lead.source_detail ? ' · ' + escapeHtml(lead.source_detail) : '') +
+              '<br>First contact: ' + escapeHtml(lead.first_contact_on || '—') +
+              ' · Last contact: ' + escapeHtml(lead.last_contact_on || '—') +
+              (lead.next_follow_up_on ? ' · Next follow-up: ' + escapeHtml(lead.next_follow_up_on) : '') +
+            '</p>' +
+            (lead.notes ? '<p style="white-space:pre-wrap;color:var(--text-2);font-size:0.9rem">' + escapeHtml(lead.notes) + '</p>' : '') +
+            '<ul class="talk-lead-contacts">' + contacts + '</ul>' +
+            '<form class="talk-contact-form snapshot-fields" data-lead="' + lead.id + '" style="margin-top:12px">' +
+              '<div class="form-group"><label class="form-label">Contact date</label><input type="date" class="form-input talk-contact-date" required value="' + todayInputDate() + '"></div>' +
+              '<div class="form-group"><label class="form-label">What happened</label><select class="form-input talk-contact-kind"><option value="they_returned">They reached back out</option><option value="we_followed_up">We reached back out</option><option value="talk">Talk or appointment</option><option value="other">Other contact</option></select></div>' +
+              '<div class="form-group"><label class="form-label">Next follow-up</label><input type="date" class="form-input talk-contact-next"></div>' +
+              '<div class="form-group"><label class="form-label">Keep status</label><select class="form-input talk-contact-status"><option value="open">Open for later</option><option value="follow_up">Follow-up planned</option><option value="business">Became business</option><option value="closed">Closed for now</option></select></div>' +
+            '</form>' +
+            '<div class="form-group" style="max-width:720px"><label class="form-label">Note for this contact</label><textarea class="form-input talk-contact-summary" rows="2" maxlength="4000" placeholder="They wrote back, you called, or you left it open for later."></textarea></div>' +
+            '<div class="admin-actions">' +
+              '<button type="button" class="admin-btn admin-btn-primary talk-contact-save" data-lead="' + lead.id + '">Add contact</button>' +
+              '<button type="button" class="admin-btn admin-btn-primary talk-lead-edit" data-lead="' + lead.id + '">Edit lead</button>' +
+              '<button type="button" class="admin-btn admin-btn-danger talk-lead-delete" data-lead="' + lead.id + '">Delete lead</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        list.querySelectorAll('.talk-lead-card').forEach(function(card) {
+          var lead = talkLeadCache.filter(function(row) { return String(row.id) === card.getAttribute('data-id'); })[0];
+          var statusSel = card.querySelector('.talk-contact-status');
+          if (lead && statusSel) statusSel.value = lead.status || 'open';
+        });
+        list.querySelectorAll('.talk-lead-edit').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var lead = talkLeadCache.filter(function(row) { return String(row.id) === btn.getAttribute('data-lead'); })[0];
+            if (lead) fillTalkLeadForm(lead);
+          });
+        });
+        list.querySelectorAll('.talk-lead-delete').forEach(function(btn) {
+          btn.addEventListener('click', async function() {
+            if (!confirmAction('Delete this lead and its contact dates?')) return;
+            var res = await fetch('/api/admin/talks/' + btn.getAttribute('data-lead'), { method: 'DELETE', credentials: 'include' });
+            if (!res.ok) { showToast('Could not delete that lead.', false); return; }
+            showToast('Lead deleted.', true);
+            loadTalks();
+          });
+        });
+        list.querySelectorAll('.talk-contact-save').forEach(function(btn) {
+          btn.addEventListener('click', async function() {
+            var card = btn.closest('.talk-lead-card');
+            var summary = card.querySelector('.talk-contact-summary').value.trim();
+            if (!summary) { showToast('Write what happened.', false); return; }
+            var res = await fetch('/api/admin/talks/' + btn.getAttribute('data-lead') + '/contacts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({
+                contacted_on: card.querySelector('.talk-contact-date').value,
+                kind: card.querySelector('.talk-contact-kind').value,
+                summary: summary,
+                next_follow_up_on: card.querySelector('.talk-contact-next').value,
+                status: card.querySelector('.talk-contact-status').value
+              })
+            });
+            var data = await res.json().catch(function() { return {}; });
+            if (!res.ok) { showToast(data.error || 'Could not save that contact.', false); return; }
+            showToast('Contact saved. Last contact date updated.', true);
+            loadTalks();
+          });
+        });
+        list.querySelectorAll('.talk-contact-delete').forEach(function(btn) {
+          btn.addEventListener('click', async function() {
+            if (!confirmAction('Remove this contact date?')) return;
+            var res = await fetch('/api/admin/talks/' + btn.getAttribute('data-lead') + '/contacts/' + btn.getAttribute('data-contact'), {
+              method: 'DELETE',
+              credentials: 'include'
+            });
+            if (!res.ok) { showToast('Could not remove that contact.', false); return; }
+            loadTalks();
+          });
+        });
+      }
+
+      async function loadTalks() {
+        var statsEl = document.getElementById('talkClickStats');
+        var sourcesEl = document.getElementById('talkClickSourcesTable');
+        var clicksEl = document.getElementById('talkClicksTable');
+        var statusEl = document.getElementById('talkLeadStatusMsg');
+        if (!document.getElementById('talkLeadFirstContact').value) resetTalkLeadForm();
+        try {
+          var res = await fetch('/api/admin/talks', { credentials: 'include' });
+          if (!res.ok) throw new Error('Failed');
+          var data = await res.json();
+          talkLeadCache = data.leads || [];
+          if (statsEl) {
+            statsEl.innerHTML =
+              '<div class="admin-stat"><span class="admin-stat-num">' + (data.click_total || 0) + '</span><span class="admin-stat-label">Book a talk clicks</span></div>' +
+              '<div class="admin-stat"><span class="admin-stat-num">' + (data.open_count || 0) + '</span><span class="admin-stat-label">Open or follow-up leads</span></div>' +
+              '<div class="admin-stat"><span class="admin-stat-num">' + talkLeadCache.length + '</span><span class="admin-stat-label">Saved leads</span></div>';
+          }
+          if (sourcesEl) {
+            sourcesEl.innerHTML = (data.sources || []).map(function(row) {
+              return '<tr><td>' + escapeHtml(row.source || 'direct') + '</td><td>' + (row.clicks || 0) + '</td></tr>';
+            }).join('') || '<tr><td colspan="2">No Book a talk clicks yet.</td></tr>';
+          }
+          if (clicksEl) {
+            clicksEl.innerHTML = (data.clicks || []).map(function(click) {
+              return '<tr><td>' + escapeHtml(formatDate(click.clicked_at) || click.clicked_at) + '</td><td>' + escapeHtml(click.path || '') + '</td><td>' + escapeHtml(click.place_label || '') + '</td><td>' + escapeHtml(click.source || 'direct') + '</td>' +
+                '<td><button type="button" class="admin-btn admin-btn-primary talk-click-lead" data-click="' + click.id + '" data-source="' + escapeHtml(click.source || '') + '" data-path="' + escapeHtml(click.path || '') + '" data-place="' + escapeHtml(click.place_label || '') + '">Save as lead</button></td></tr>';
+            }).join('') || '<tr><td colspan="5">No Book a talk clicks yet.</td></tr>';
+            clicksEl.querySelectorAll('.talk-click-lead').forEach(function(btn) {
+              btn.addEventListener('click', function() {
+                resetTalkLeadForm();
+                document.getElementById('talkLeadClickId').value = btn.getAttribute('data-click') || '';
+                document.getElementById('talkLeadSource').value = btn.getAttribute('data-source') || '';
+                document.getElementById('talkLeadSourceDetail').value = (btn.getAttribute('data-path') || '') + ' · ' + (btn.getAttribute('data-place') || '');
+                document.getElementById('talkLeadName').focus();
+                document.getElementById('talkLeadForm').scrollIntoView({ block: 'start' });
+              });
+            });
+          }
+          renderTalkLeads();
+        } catch (_) {
+          if (statusEl) statusEl.textContent = 'Could not load talks and leads.';
+        }
+      }
+
+      var talkLeadForm = document.getElementById('talkLeadForm');
+      if (talkLeadForm) {
+        talkLeadForm.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          var statusEl = document.getElementById('talkLeadStatusMsg');
+          var id = document.getElementById('talkLeadId').value;
+          try {
+            var res = await fetch(id ? '/api/admin/talks/' + id : '/api/admin/talks', {
+              method: id ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify(talkLeadFormPayload())
+            });
+            var data = await res.json().catch(function() { return {}; });
+            if (!res.ok) {
+              if (statusEl) statusEl.textContent = data.error || 'Could not save that lead.';
+              return;
+            }
+            if (statusEl) statusEl.textContent = 'Lead saved. Last contact stays with this record for later follow-up.';
+            resetTalkLeadForm();
+            loadTalks();
+          } catch (_) {
+            if (statusEl) statusEl.textContent = 'Could not save that lead.';
+          }
+        });
+      }
+      var talkLeadCancelBtn = document.getElementById('talkLeadCancelBtn');
+      if (talkLeadCancelBtn) {
+        talkLeadCancelBtn.addEventListener('click', function() {
+          resetTalkLeadForm();
+          var statusEl = document.getElementById('talkLeadStatusMsg');
+          if (statusEl) statusEl.textContent = '';
+        });
+      }
+      var talkLeadFilter = document.getElementById('talkLeadFilter');
+      if (talkLeadFilter) {
+        talkLeadFilter.addEventListener('change', renderTalkLeads);
+      }
+
       window.loadForum = loadForum;
       window.loadShop = loadShop;
       window.loadServices = loadServices;
@@ -4623,6 +4999,7 @@
       window.loadTraffic = loadTraffic;
       window.loadCompletions = loadCompletions;
       window.loadMessages = loadMessages;
+      window.loadTalks = loadTalks;
       window.loadRevenue = loadRevenue;
       window.loadDownloads = loadDownloads;
       window.loadRenewals = loadRenewals;
@@ -4810,6 +5187,12 @@
             goToAdminTab('snapshots');
           });
         }
+        var openTalksLeadsBtn = document.getElementById('openTalksLeads');
+        if (openTalksLeadsBtn) {
+          openTalksLeadsBtn.addEventListener('click', function () {
+            goToAdminTab('talks');
+          });
+        }
 
         var urlParams = new URLSearchParams(window.location.search);
         var urlTab = urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '');
@@ -4826,6 +5209,8 @@
           goToAdminTab('socialButterflies');
         } else if (urlTab === 'snapshots') {
           goToAdminTab('snapshots');
+        } else if (urlTab === 'talks' || urlTab === 'leads') {
+          goToAdminTab('talks');
         } else if (urlTab === 'partners') {
           goToAdminTab('partners');
         }

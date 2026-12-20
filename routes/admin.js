@@ -12,6 +12,7 @@ const subscriptionRouter = require('./subscription');
 const { mapPartnerRow, parseServices, clampImagePosition } = require('../lib/wellnessPartners');
 const { classifyTraffic, countryDisplayName } = require('../lib/trafficGeo');
 const statSnapshots = require('../lib/statSnapshots');
+const talkLeads = require('../lib/talkLeads');
 
 const router = express.Router();
 
@@ -1766,6 +1767,164 @@ router.delete('/episodes/:id', (req, res) => {
   const ok = episodesLib.deleteEpisode(req.params.id);
   if (!ok) return res.status(404).json({ error: 'Episode not found.' });
   res.json({ success: true });
+});
+
+function loadLeadContacts(leadId) {
+  return db.prepare(`
+    SELECT id, lead_id, contacted_on, kind, summary
+    FROM talk_lead_contacts
+    WHERE lead_id = ?
+    ORDER BY contacted_on DESC, id DESC
+  `).all(leadId);
+}
+
+function loadLead(id) {
+  const row = db.prepare('SELECT * FROM talk_leads WHERE id = ?').get(id);
+  if (!row) return null;
+  return talkLeads.publicLead(row, loadLeadContacts(id));
+}
+
+router.get('/talks', (req, res) => {
+  const clicks = db.prepare(`
+    SELECT id, clicked_at, path, button_place, source, channel, utm_campaign
+    FROM book_talk_clicks
+    ORDER BY clicked_at DESC, id DESC
+    LIMIT 80
+  `).all();
+  const sourceRows = db.prepare(`
+    SELECT COALESCE(source, 'direct') AS source, COUNT(*) AS clicks
+    FROM book_talk_clicks
+    GROUP BY COALESCE(source, 'direct')
+    ORDER BY clicks DESC, source ASC
+  `).all();
+  const leads = db.prepare(`
+    SELECT * FROM talk_leads
+    ORDER BY
+      CASE WHEN IFNULL(next_follow_up_on, '') != '' THEN 0 ELSE 1 END,
+      next_follow_up_on ASC,
+      last_contact_on DESC,
+      id DESC
+  `).all();
+  const openCount = leads.filter((row) => row.status === 'open' || row.status === 'follow_up').length;
+  res.json({
+    clicks: clicks.map(talkLeads.publicClick),
+    click_total: db.prepare('SELECT COUNT(*) AS n FROM book_talk_clicks').get().n,
+    sources: sourceRows,
+    leads: leads.map((row) => talkLeads.publicLead(row, loadLeadContacts(row.id))),
+    open_count: openCount,
+    statuses: talkLeads.STATUSES,
+    contact_kinds: talkLeads.CONTACT_KINDS,
+  });
+});
+
+router.post('/talks', (req, res) => {
+  const payload = talkLeads.readLeadPayload(req.body || {});
+  if (payload.error) return res.status(400).json({ error: payload.error });
+  const result = db.prepare(`
+    INSERT INTO talk_leads (
+      name, email, phone, organization, source, source_detail, page_path, status,
+      first_contact_on, last_contact_on, next_follow_up_on, notes, click_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    payload.name,
+    payload.email || null,
+    payload.phone || null,
+    payload.organization || null,
+    payload.source || null,
+    payload.source_detail || null,
+    payload.page_path || null,
+    payload.status,
+    payload.first_contact_on,
+    payload.last_contact_on,
+    payload.next_follow_up_on || null,
+    payload.notes,
+    payload.click_id
+  );
+  const leadId = result.lastInsertRowid;
+  db.prepare(`
+    INSERT INTO talk_lead_contacts (lead_id, contacted_on, kind, summary)
+    VALUES (?, ?, 'talk', ?)
+  `).run(leadId, payload.first_contact_on, payload.notes || 'First contact saved.');
+  talkLeads.refreshLeadDates(db, leadId);
+  res.json({ success: true, lead: loadLead(leadId) });
+});
+
+router.put('/talks/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'Invalid lead.' });
+  const existing = db.prepare('SELECT id FROM talk_leads WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Lead not found.' });
+  const payload = talkLeads.readLeadPayload(req.body || {});
+  if (payload.error) return res.status(400).json({ error: payload.error });
+  db.prepare(`
+    UPDATE talk_leads
+    SET name = ?, email = ?, phone = ?, organization = ?, source = ?, source_detail = ?,
+        page_path = ?, status = ?, first_contact_on = ?, last_contact_on = ?,
+        next_follow_up_on = ?, notes = ?, click_id = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(
+    payload.name,
+    payload.email || null,
+    payload.phone || null,
+    payload.organization || null,
+    payload.source || null,
+    payload.source_detail || null,
+    payload.page_path || null,
+    payload.status,
+    payload.first_contact_on,
+    payload.last_contact_on,
+    payload.next_follow_up_on || null,
+    payload.notes,
+    payload.click_id,
+    id
+  );
+  talkLeads.refreshLeadDates(db, id);
+  res.json({ success: true, lead: loadLead(id) });
+});
+
+router.delete('/talks/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'Invalid lead.' });
+  const result = db.prepare('DELETE FROM talk_leads WHERE id = ?').run(id);
+  if (!result.changes) return res.status(404).json({ error: 'Lead not found.' });
+  res.json({ success: true });
+});
+
+router.post('/talks/:id/contacts', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'Invalid lead.' });
+  const existing = db.prepare('SELECT id, status FROM talk_leads WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Lead not found.' });
+  const contactedOn = talkLeads.cleanDate(req.body && req.body.contacted_on);
+  const kind = talkLeads.normalizeKind(req.body && req.body.kind);
+  const summary = talkLeads.cleanText(req.body && req.body.summary, 4000);
+  const nextFollow = req.body && req.body.next_follow_up_on ? talkLeads.cleanDate(req.body.next_follow_up_on) : '';
+  const requestedStatus = talkLeads.cleanText(req.body && req.body.status, 40);
+  const status = requestedStatus && talkLeads.STATUSES[requestedStatus] ? requestedStatus : existing.status;
+  if (!contactedOn) return res.status(400).json({ error: 'Choose the contact date.' });
+  if (!summary) return res.status(400).json({ error: 'Write what happened.' });
+  if (nextFollow === null) return res.status(400).json({ error: 'Use a real follow-up date.' });
+  db.prepare(`
+    INSERT INTO talk_lead_contacts (lead_id, contacted_on, kind, summary)
+    VALUES (?, ?, ?, ?)
+  `).run(id, contactedOn, kind, summary);
+  db.prepare(`
+    UPDATE talk_leads
+    SET status = ?, next_follow_up_on = COALESCE(?, next_follow_up_on), updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(status || existing.status, nextFollow || null, id);
+  talkLeads.refreshLeadDates(db, id);
+  res.json({ success: true, lead: loadLead(id) });
+});
+
+router.delete('/talks/:id/contacts/:contactId', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const contactId = parseInt(req.params.contactId, 10);
+  if (!id || !contactId) return res.status(400).json({ error: 'Invalid contact.' });
+  const result = db.prepare('DELETE FROM talk_lead_contacts WHERE id = ? AND lead_id = ?').run(contactId, id);
+  if (!result.changes) return res.status(404).json({ error: 'Contact not found.' });
+  talkLeads.refreshLeadDates(db, id);
+  res.json({ success: true, lead: loadLead(id) });
 });
 
 module.exports = router;

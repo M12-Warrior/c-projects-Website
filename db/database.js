@@ -1642,4 +1642,55 @@ try {
   console.error('[partner effort] baseline was not saved:', effortErr && effortErr.message ? effortErr.message : effortErr);
 }
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS book_talk_clicks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    clicked_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    visitor_key TEXT NOT NULL,
+    user_id INTEGER,
+    path TEXT,
+    button_place TEXT,
+    source TEXT,
+    channel TEXT,
+    referrer TEXT,
+    utm_source TEXT,
+    utm_medium TEXT,
+    utm_campaign TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_book_talk_clicks_at ON book_talk_clicks(clicked_at);
+  CREATE INDEX IF NOT EXISTS idx_book_talk_clicks_source ON book_talk_clicks(source);
+
+  CREATE TABLE IF NOT EXISTS talk_leads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    organization TEXT,
+    source TEXT,
+    source_detail TEXT,
+    page_path TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    first_contact_on TEXT,
+    last_contact_on TEXT,
+    next_follow_up_on TEXT,
+    notes TEXT DEFAULT '',
+    click_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_talk_leads_status ON talk_leads(status);
+  CREATE INDEX IF NOT EXISTS idx_talk_leads_last_contact ON talk_leads(last_contact_on);
+  CREATE INDEX IF NOT EXISTS idx_talk_leads_follow_up ON talk_leads(next_follow_up_on);
+
+  CREATE TABLE IF NOT EXISTS talk_lead_contacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lead_id INTEGER NOT NULL REFERENCES talk_leads(id) ON DELETE CASCADE,
+    contacted_on TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'other',
+    summary TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_talk_lead_contacts_lead ON talk_lead_contacts(lead_id, contacted_on);
+`);
+
 module.exports = db;

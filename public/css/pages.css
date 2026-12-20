@@ -1665,6 +1665,34 @@ body.forum-coffee-shop .forum-category-header .page-title {
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--gold);
 }
+.talk-lead-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.talk-lead-card h4 {
+  margin: 0 0 8px;
+  font-family: var(--font);
+}
+.talk-lead-meta {
+  color: var(--text-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+.talk-lead-contacts {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-lead-contacts li {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
 body.has-checkout-banner .admin-table-sticky thead th {
   top: calc(var(--nav-inset) + var(--nav-height) + 76px);
 }
