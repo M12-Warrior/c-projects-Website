@@ -124,6 +124,10 @@ const posts = [
 
 <p>You're not in this alone. Explore our <a href="/services">Services</a>, the free <a href="/packets/new-driver">New Driver Packet</a>, <a href="/social-butterflies">Social Butterflies</a> for families, and the <a href="/forum">Truckers Lounge forum</a>. Mental health resources for truck drivers also include EAPs, qualified clinicians, and 988 for crisis support in the U.S.</p>
 
+<h2>Further reading</h2>
+
+<p>The Stephens Law Firm has a plain-language article, <a href="https://joestephenslaw.com/managing-your-emotions-while-driving/" target="_blank" rel="noopener noreferrer">How To Manage Your Emotions While Driving</a>. It is written for everyday drivers, and some of the calming steps — planning ahead, breathing, and pulling over when emotions run high — may still help on a long haul. We are sharing it as a resource, with credit to the authors. This is educational information, not medical advice.</p>
+
 <p><em>This information is for educational purposes only — not medical or mental health advice. For concerns about your health or fitness for duty, consult qualified healthcare providers and verify FMCSA medical standards at fmcsa.dot.gov.</em></p>`
   },
   {
