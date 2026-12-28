@@ -1225,8 +1225,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  initTouristBadge();
   initFooterQr();
 });
+
+function initTouristBadge() {
+  if (/^\/(admin|login|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname)) return;
+  var footer = document.querySelector('footer.footer');
+  if (!footer || footer.querySelector('.footer-tourist-badge')) return;
+
+  var badge = document.createElement('a');
+  badge.className = 'footer-tourist-badge';
+  badge.href = 'https://tourist.com/p/150611';
+  badge.target = '_blank';
+  badge.rel = 'noopener noreferrer';
+  badge.innerHTML = '<img src="https://badge.tourist.com/badge/150611.svg?variant=featured&amp;theme=dark&amp;msg=discount&amp;lang=en&amp;v=2" width="209" height="60" alt="Tourist Friendly – verified partner on Tourist.com" loading="lazy">';
+
+  var social = footer.querySelector('.footer-social');
+  if (social && social.parentNode) {
+    social.parentNode.insertBefore(badge, social.nextSibling);
+    return;
+  }
+  var footerTop = footer.querySelector('.footer-top');
+  if (footerTop) {
+    var qrInTop = footerTop.querySelector('.footer-qr-block');
+    if (qrInTop) footerTop.insertBefore(badge, qrInTop);
+    else footerTop.appendChild(badge);
+    return;
+  }
+  var container = footer.querySelector('.container') || footer;
+  var qrBlock = footer.querySelector('.footer-qr-block');
+  var footerBottom = footer.querySelector('.footer-bottom');
+  if (qrBlock) {
+    qrBlock.parentNode.insertBefore(badge, qrBlock);
+  } else if (footerBottom) {
+    footerBottom.parentNode.insertBefore(badge, footerBottom);
+  } else {
+    container.appendChild(badge);
+  }
+}
 
 function initFooterQr() {
   if (/^\/(admin|login|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname)) return;

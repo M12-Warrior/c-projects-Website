@@ -1443,6 +1443,30 @@ summary:focus:not(:focus-visible) {
 
 .footer-social a:hover { color: var(--blue); }
 
+.footer-tourist-badge {
+  display: inline-flex;
+  margin-top: 4px;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+  transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
+}
+
+.footer-tourist-badge img {
+  display: block;
+  height: 60px;
+  width: auto;
+  max-width: 100%;
+}
+
+.footer-tourist-badge:hover {
+  transform: translateY(-2px);
+}
+
+.footer-tourist-badge:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 3px;
+}
+
 .footer-qr-block {
   width: 100%;
   margin-top: 8px;
@@ -2214,6 +2238,12 @@ summary:focus:not(:focus-visible) {
   .scroll-progress {
     transition: width 0.15s ease-out;
   }
+  .footer-tourist-badge {
+    transition: none;
+  }
+  .footer-tourist-badge:hover {
+    transform: none;
+  }
 }
 
 /* Optional: class for manual override (e.g. user setting) */
@@ -2226,6 +2256,8 @@ summary:focus:not(:focus-visible) {
 .reduce-motion .scroll-dot { animation: none; }
 .reduce-motion .reveal { opacity: 1; transform: none; transition: opacity 0.15s ease-out; }
 .reduce-motion .reveal.visible { opacity: 1; transform: none; }
+.reduce-motion .footer-tourist-badge { transition: none; }
+.reduce-motion .footer-tourist-badge:hover { transform: none; }
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 1024px) {
